@@ -268,6 +268,20 @@ function initCMajorScalePractice() {
     if (difficultySelect) {
         difficultySelect.addEventListener('change', function() {
             currentDifficulty = this.value;
+            
+            // 当难度选择为困难时，默认勾选包含黑键，不可取消
+            if (currentDifficulty === 'hard') {
+                if (includeBlackKeysCheckbox) {
+                    includeBlackKeysCheckbox.checked = true;
+                    includeBlackKeysCheckbox.disabled = true;
+                    includeBlackKeys = true;
+                }
+            } else {
+                // 其他难度时，启用包含黑键复选框
+                if (includeBlackKeysCheckbox) {
+                    includeBlackKeysCheckbox.disabled = false;
+                }
+            }
         });
     }
     
@@ -561,6 +575,25 @@ function initCMajorScalePractice() {
         // 停顿指定时间后继续
         timer = setTimeout(() => {
             if (isPlaying) {
+                // 当难度为进阶或困难时，随机选择其他音组
+                if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+                    // 定义可选的音组范围
+                    const availableOctaves = [2, 3, 4, 5, 6, 7];
+                    // 过滤掉当前音组，得到可选择的音组
+                    const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
+                    // 随机选择一个音组
+                    if (availableOtherOctaves.length > 0) {
+                        const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
+                        currentOctave = availableOtherOctaves[randomIndex];
+                        // 更新对应的音组选择框
+                        const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
+                        if (octaveRadio) {
+                            octaveRadio.checked = true;
+                        }
+                        // 重新生成钢琴键盘以适应新的音组
+                        generateCMajorKeyboard(pianoKeyboard);
+                    }
+                }
                 playCMajorScale();
             }
         }, currentPause * 1000);
