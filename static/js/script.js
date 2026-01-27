@@ -500,8 +500,8 @@ function initCMajorScalePractice() {
         const fixedBPM = 90;
         const halfNoteDuration = 60 / fixedBPM * 2; // 二分音符 = 2个四分音符
         
-        // 播放当前调式的主音三次（二分音符时值）
-        for (let i = 0; i < 3; i++) {
+        // 播放当前调式的主音两次（二分音符时值）
+        for (let i = 0; i < 2; i++) {
             if (!isPlaying) return;
             audioSystem.playNote(scaleNotes[0], currentOctave, halfNoteDuration);
             await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
@@ -534,6 +534,15 @@ function initCMajorScalePractice() {
         }
         
         // 播放随机音（二分音符时值）
+        audioSystem.playNote(randomNote, randomOctave, halfNoteDuration);
+        await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
+        
+        // 停顿2秒
+        if (!isPlaying) return;
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // 再次播放相同的随机音
+        if (!isPlaying) return;
         audioSystem.playNote(randomNote, randomOctave, halfNoteDuration);
         await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
         
