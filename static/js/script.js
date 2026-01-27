@@ -191,6 +191,246 @@ function generatePianoKeyboard(container) {
     }
 }
 
+// 初始化C大调自然音阶练习页面
+function initCMajorScalePractice() {
+    const scaleContainer = document.querySelector('.c-major-scale-container');
+    if (!scaleContainer) return;
+    
+    // 获取元素
+    const pianoKeyboard = document.getElementById('piano-keyboard');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const speedSlider = document.getElementById('speed');
+    const speedValue = document.getElementById('speed-value');
+    const pauseSlider = document.getElementById('pause');
+    const pauseValue = document.getElementById('pause-value');
+    const resultArea = document.getElementById('result-area');
+    const resultText = resultArea.querySelector('.result-text');
+    const resultNote = resultArea.querySelector('.result-note');
+    
+    // 变量
+    let isPlaying = false;
+    let currentSpeed = 60;
+    let currentPause = 2;
+    let timer = null;
+    
+    // 生成C大调钢琴键盘（从C4到C5）
+    generateCMajorKeyboard(pianoKeyboard);
+    
+    // 速度滑块事件
+    speedSlider.addEventListener('input', function() {
+        currentSpeed = parseInt(this.value);
+        speedValue.textContent = currentSpeed;
+    });
+    
+    // 停顿间隔滑块事件
+    pauseSlider.addEventListener('input', function() {
+        currentPause = parseFloat(this.value);
+        pauseValue.textContent = currentPause;
+    });
+    
+    // 开始按钮事件
+    startBtn.addEventListener('click', function() {
+        if (isPlaying) return;
+        
+        isPlaying = true;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        
+        // 开始播放
+        playCMajorScale();
+    });
+    
+    // 停止按钮事件
+    stopBtn.addEventListener('click', function() {
+        if (!isPlaying) return;
+        
+        isPlaying = false;
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        
+        // 清除定时器
+        if (timer) {
+            clearTimeout(timer);
+            timer = null;
+        }
+        
+        // 重置结果显示
+        resultText.textContent = '练习已停止';
+        resultNote.textContent = '';
+        
+        // 移除所有高亮
+        removeAllHighlights();
+    });
+    
+    // 生成C大调钢琴键盘（从C4到C5，包含所有黑白键）
+    function generateCMajorKeyboard(container) {
+        container.innerHTML = '';
+        
+        // 完整的钢琴键配置（包含黑白键）
+        // 格式：[音符名称, 八度, 是否白键]
+        const pianoKeys = [
+            ['C', 4, true],
+            ['C#', 4, false],
+            ['D', 4, true],
+            ['D#', 4, false],
+            ['E', 4, true],
+            ['F', 4, true],
+            ['F#', 4, false],
+            ['G', 4, true],
+            ['G#', 4, false],
+            ['A', 4, true],
+            ['A#', 4, false],
+            ['B', 4, true],
+            ['C', 5, true]
+        ];
+        
+        // 生成钢琴键
+        for (let i = 0; i < pianoKeys.length; i++) {
+            const [note, octave, isWhite] = pianoKeys[i];
+            
+            const key = document.createElement('div');
+            key.className = `key ${isWhite ? 'white' : 'black'}`;
+            key.textContent = note + octave;
+            key.dataset.note = note;
+            key.dataset.octave = octave;
+            key.dataset.fullNote = note + octave;
+            
+            // 添加琴键点击事件
+            key.addEventListener('click', function() {
+                // 只有在未开始练习或者在结果显示期间才能点击发声
+                // isPlaying为false表示未开始练习，或者在结果显示期间
+                if (!isPlaying) {
+                    const note = this.dataset.note;
+                    const octave = parseInt(this.dataset.octave);
+                    
+                    // 播放音符
+                    audioSystem.playNote(note, octave, 1.0);
+                    
+                    // 添加按下效果
+                    this.classList.add('active');
+                    setTimeout(() => {
+                        this.classList.remove('active');
+                    }, 100);
+                }
+            });
+            
+            container.appendChild(key);
+        }
+    }
+    
+    // 播放C大调音阶
+    async function playCMajorScale() {
+        if (!isPlaying) return;
+        
+        // 重置结果显示
+        resultText.textContent = '正在播放音阶...';
+        resultNote.textContent = '';
+        removeAllHighlights();
+        
+        // C大调音阶音符
+        const cMajorNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'];
+        const octaves = [4, 4, 4, 4, 4, 4, 4, 5];
+        
+        // 计算音符时长（四分音符时值，单位：秒）
+        // 使用当前设置的速度，保持连续性
+        const quarterNoteDuration = 60 / currentSpeed;
+        
+        // 依次播放CDEFGABC键
+        for (let i = 0; i < cMajorNotes.length; i++) {
+            if (!isPlaying) return;
+            
+            const note = cMajorNotes[i];
+            const octave = octaves[i];
+            
+            // 高亮当前琴键
+            highlightKey(note, octave);
+            
+            // 播放音符 - 使用当前速度的四分音符时值
+            audioSystem.playNote(note, octave, quarterNoteDuration);
+            
+            // 等待音符播放完毕
+            await new Promise(resolve => setTimeout(resolve, quarterNoteDuration * 1000));
+            
+            // 移除高亮
+            removeHighlight(note, octave);
+        }
+        
+        // 播放C4两次，然后随机播放一个音一次
+        if (!isPlaying) return;
+        
+        // 计算二分音符时值，用于随机音
+        const halfNoteDuration = quarterNoteDuration * 2;
+        
+        // 播放C4两次（四分音符时值）
+        if (!isPlaying) return;
+        audioSystem.playNote('C', 4, quarterNoteDuration);
+        await new Promise(resolve => setTimeout(resolve, quarterNoteDuration * 1000));
+        
+        if (!isPlaying) return;
+        audioSystem.playNote('C', 4, quarterNoteDuration);
+        await new Promise(resolve => setTimeout(resolve, quarterNoteDuration * 1000));
+        
+        // 随机选择一个音播放一次（二分音符时值）
+        if (!isPlaying) return;
+        
+        const randomIndex = Math.floor(Math.random() * cMajorNotes.length);
+        const randomNote = cMajorNotes[randomIndex];
+        const randomOctave = octaves[randomIndex];
+        
+        audioSystem.playNote(randomNote, randomOctave, halfNoteDuration);
+        await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
+        
+        // 显示结果
+        if (!isPlaying) return;
+        
+        resultText.textContent = '最后随机播放的音是：';
+        resultNote.textContent = randomNote + randomOctave;
+        
+        // 高亮对应的琴键（绿色）
+        highlightResultKey(randomNote, randomOctave);
+        
+        // 停顿指定时间后继续
+        timer = setTimeout(() => {
+            if (isPlaying) {
+                playCMajorScale();
+            }
+        }, currentPause * 1000);
+    }
+    
+    // 高亮琴键
+    function highlightKey(note, octave) {
+        const key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        if (key) {
+            key.classList.add('highlight');
+        }
+    }
+    
+    // 高亮结果琴键（绿色）
+    function highlightResultKey(note, octave) {
+        const key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        if (key) {
+            key.classList.add('result-highlight');
+        }
+    }
+    
+    // 移除单个琴键高亮
+    function removeHighlight(note, octave) {
+        const key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        if (key) {
+            key.classList.remove('highlight', 'result-highlight');
+        }
+    }
+    
+    // 移除所有琴键高亮
+    function removeAllHighlights() {
+        const keys = document.querySelectorAll('.key');
+        keys.forEach(key => {
+            key.classList.remove('highlight', 'result-highlight');
+        });
+    }
+}
+
 // 播放录音（简化版）
 function playBackRecordedNotes(notes) {
     if (notes.length === 0) {

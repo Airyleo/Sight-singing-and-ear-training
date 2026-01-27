@@ -18,5 +18,9 @@ def natural_scale_training():
 def free_training():
     return render_template('free_training.html')
 
+@app.route('/piano_test')
+def piano_test():
+    return render_template('piano_test.html')
+
 if __name__ == '__main__':
     app.run(debug=True)
