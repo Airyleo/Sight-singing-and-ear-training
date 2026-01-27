@@ -146,9 +146,21 @@
             backdrop-filter: none;
         }
         
+        /* 音频采样版权信息 */
+        .audio-samples-credit {
+            text-align: center;
+            color: white;
+            font-size: 0.8rem;
+            font-style: italic;
+            margin-top: 1rem;
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+        
         /* 页面背景图片署名样式 */
         .page-photo-credit {
-            position: fixed;
+            position: absolute;
             top: 8rem;
             right: 1rem;
             /* 移除背景色块 */
@@ -202,6 +214,71 @@
             box-shadow: none;
             margin: 0;
             border: none;
+        }
+        
+        /* 钢琴设置选项区域 */
+        .piano-options {
+            position: absolute;
+            top: 3rem;
+            right: 10rem;
+            /* 移除背景和边框 */
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            z-index: 10;
+            /* 左对齐文字 */
+            text-align: left;
+        }
+        
+        /* 复选框样式 */
+        .piano-options .form-check {
+            margin: 0;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            /* 重置所有默认边距 */
+            padding: 0;
+            /* 确保容器高度一致 */
+            height: 18px;
+        }
+        
+        .piano-options .form-check-label {
+            font-weight: normal;
+            color: white;
+            font-size: 0.8rem;
+            margin-left: 0.8rem;
+            margin-right: 0;
+            margin-top: 0;
+            margin-bottom: 0;
+            /* 确保文字清晰显示 */
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            /* 确保文字垂直居中 */
+            line-height: 18px;
+            height: 18px;
+            /* 与上方署名字体保持一致 */
+            font-style: italic;
+        }
+        
+        /* 调整容器高度 */
+        .piano-options .form-check {
+            height: 18px;
+        }
+        
+        .piano-options .form-check-input {
+            /* 移除transform缩放，使用原始大小确保对齐 */
+            transform: none;
+            /* 确保复选框清晰可见 */
+            accent-color: white;
+            /* 重置默认边距 */
+            margin: 0;
+            /* 调整垂直对齐 */
+            vertical-align: middle;
+            /* 确保复选框高度一致 */
+            height: 16px;
+            width: 16px;
         }
         
         /* 琴键样式 */
@@ -467,13 +544,13 @@
                 </div>
                 
                 <div class="control-group">
-                    <label for="speed">速度选择 (BPM): <span id="speed-value">60</span></label>
-                    <input type="range" id="speed" min="40" max="120" value="60" step="1">
+                    <label for="speed">速度选择 (BPM): <span id="speed-value">100</span></label>
+                    <input type="range" id="speed" min="40" max="120" value="100" step="1">
                 </div>
                 
                 <div class="control-group">
-                    <label for="pause">每组结束停顿间隔 (秒): <span id="pause-value">2</span></label>
-                    <input type="range" id="pause" min="1" max="5" value="2" step="0.5">
+                    <label for="pause">每组结束停顿间隔 (秒): <span id="pause-value">3</span></label>
+                    <input type="range" id="pause" min="1" max="5" value="3" step="0.5">
                 </div>
                 
                 <div class="control-group rhythm-group">
@@ -501,8 +578,24 @@
             <div class="piano-container">
                 <!-- 钢琴背景图片署名 -->
                 <div class="piano-photo-credit">@Photo by Keith Misner on Unsplash</div>
+                
+                <!-- 钢琴设置选项 -->
+                <div class="piano-options">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include-black-keys">
+                        <label class="form-check-label" for="include-black-keys">
+                            包含黑键
+                        </label>
+                    </div>
+                </div>
+                
                 <div class="piano-keyboard" id="piano-keyboard">
                     <!-- 钢琴键盘将通过JavaScript生成 -->
+                </div>
+                
+                <!-- 音频采样版权信息 -->
+                <div class="audio-samples-credit">
+                    Thanks for Audio Samples: Copyright (c) 2020 Liam Lee/https://github.com/Leethring/piano-sound-samples.git
                 </div>
             </div>
         </section>

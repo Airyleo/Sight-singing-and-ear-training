@@ -25,17 +25,67 @@ class AudioSystem {
         this.sampleFiles = {}; // 采样文件缓存
         this.sampleCache = {}; // 解码后的音频缓冲区缓存
         
+        // 音频效果节点
+        this.effectNodes = {
+            eq: null,
+            delay: null,
+            reverb: null,
+            masterGain: null
+        };
+        
         this.initAudioContext();
+        // 初始化音频效果
+        this.initAudioEffects();
         // 初始化采样系统
         this.initSampleSystem();
         // 预加载常用音符的采样文件
         this.preloadCommonSamples();
     }
     
+    // 初始化音频效果
+    initAudioEffects() {
+        if (!this.audioContext) return;
+        
+        // 创建主增益节点
+        this.effectNodes.masterGain = this.audioContext.createGain();
+        this.effectNodes.masterGain.gain.value = 1.0;
+        this.effectNodes.masterGain.connect(this.audioContext.destination);
+        
+        // 创建混响效果（使用卷积混响的简化版本）
+        this.effectNodes.reverb = this.audioContext.createConvolver();
+        // 创建一个简单的混响脉冲响应，更适合延音效果
+        this.createSimpleReverbIR();
+        
+        // 连接效果链
+        this.effectNodes.reverb.connect(this.effectNodes.masterGain);
+    }
+    
+    // 创建简单的延音脉冲响应
+    createSimpleReverbIR() {
+        if (!this.audioContext || !this.effectNodes.reverb) return;
+        
+        // 创建延音脉冲响应，模拟钢琴踏板效果
+        const sampleRate = this.audioContext.sampleRate;
+        const length = sampleRate * 6.0; // 6秒延音，充分模拟踩下踏板的效果
+        const impulse = this.audioContext.createBuffer(2, length, sampleRate);
+        
+        for (let channel = 0; channel < 2; channel++) {
+            const channelData = impulse.getChannelData(channel);
+            for (let i = 0; i < length; i++) {
+                // 更慢的衰减曲线，模拟踩下踏板后的自然延音
+                channelData[i] = Math.pow(1 - i / length, 1.2); // 更平缓的衰减，声音持续更久
+            }
+        }
+        
+        this.effectNodes.reverb.buffer = impulse;
+    }
+    
     initAudioContext() {
         // 初始化 AudioContext
         if (!this.audioContext) {
             this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            // 重新初始化音频效果
+            this.initAudioEffects();
         }
     }
     
@@ -191,22 +241,36 @@ class AudioSystem {
         const oscillator = this.audioContext.createOscillator();
         const gainNode = this.audioContext.createGain();
         
-        // 连接节点
-        oscillator.connect(gainNode);
-        gainNode.connect(this.audioContext.destination);
-        
         // 设置参数
         oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
-        oscillator.type = 'sine'; // 可以切换为 'square', 'sawtooth', 'triangle'
+        oscillator.type = 'sine';
         
-        // 音量淡入淡出
-        gainNode.gain.setValueAtTime(0.0, this.audioContext.currentTime);
-        gainNode.gain.linearRampToValueAtTime(0.5, this.audioContext.currentTime + 0.01);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+        // 音量包络 - 模拟自然钢琴触键感
+        const now = this.audioContext.currentTime;
         
-        // 启动和停止
-        oscillator.start(this.audioContext.currentTime);
-        oscillator.stop(this.audioContext.currentTime + duration);
+        gainNode.gain.setValueAtTime(0.0, now);
+        gainNode.gain.setTargetAtTime(0.5, now, 0.008); // 自然起音
+        gainNode.gain.setTargetAtTime(0.25, now + 0.15, 0.1); // 15ms后自然衰减
+        
+        // 连接到效果节点
+        oscillator.connect(gainNode);
+        
+        // 直接连接到主输出（干声）
+        gainNode.connect(this.effectNodes.masterGain || this.audioContext.destination);
+        
+        // 添加混响效果（用于延音）
+        if (this.effectNodes.reverb) {
+            const reverbGain = this.audioContext.createGain();
+            reverbGain.gain.value = 0.8;
+            gainNode.connect(reverbGain);
+            reverbGain.connect(this.effectNodes.reverb);
+        }
+        
+        // 启动播放，让声音自然衰减
+        oscillator.start(now);
+        
+        // 延长停止时间，让延音充分自然衰减
+        oscillator.stop(now + 6.0);
         
         // 保存引用以便后续停止
         this.oscillators.push(oscillator);
@@ -267,21 +331,32 @@ class AudioSystem {
             // 设置缓冲区
             source.buffer = this.sampleCache[fullNote];
             
-            // 连接节点
+            // 音量包络 - 模拟自然钢琴触键感
+            const now = this.audioContext.currentTime;
+            
+            gainNode.gain.setValueAtTime(0.0, now);
+            gainNode.gain.setTargetAtTime(0.7, now, 0.008); // 自然起音
+            gainNode.gain.setTargetAtTime(0.35, now + 0.15, 0.1); // 15ms后自然衰减
+            
+            // 连接到效果节点
             source.connect(gainNode);
-            gainNode.connect(this.audioContext.destination);
             
-            // 音量控制
-            gainNode.gain.setValueAtTime(0.5, this.audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
-            
-            // 启动播放
-            source.start(this.audioContext.currentTime);
-            
-            // 根据duration停止播放
-            if (source.buffer && source.buffer.duration > duration) {
-                source.stop(this.audioContext.currentTime + duration);
+            // 直接连接到主输出（干声）
+            gainNode.connect(this.effectNodes.masterGain || this.audioContext.destination);
+        
+        // 添加混响效果（用于延音）
+            if (this.effectNodes.reverb) {
+                const reverbGain = this.audioContext.createGain();
+                reverbGain.gain.value = 0.8;
+                gainNode.connect(reverbGain);
+                reverbGain.connect(this.effectNodes.reverb);
             }
+            
+            // 启动播放，让声音自然衰减
+            source.start(now);
+            
+            // 延长播放时间，让延音充分自然衰减
+            source.stop(now + 6.0);
         } catch (error) {
             console.error('Error playing sample:', error, 'for note:', fullNote);
             // 播放失败时回退到合成声音
