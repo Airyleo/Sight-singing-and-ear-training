@@ -228,6 +228,14 @@ function initCMajorScalePractice() {
     let currentOctave = 4; // 默认C4音组
     let currentKeyScale = 'C'; // 默认C大调
     
+    // 考试模式相关变量
+    let examScore = 0; // 考试分数
+    let examCurrentGroup = 0; // 当前考试组号
+    const examTotalGroups = 20; // 考试总组数
+    let examRandomNote = null; // 考试模式下的随机音
+    let examRandomOctave = null; // 考试模式下的随机音八度
+    let isWaitingForAnswer = false; // 是否等待用户回答
+    
     // 生成C大调钢琴键盘（从C4到C5）
     generateCMajorKeyboard(pianoKeyboard);
     
@@ -281,6 +289,18 @@ function initCMajorScalePractice() {
                 if (includeBlackKeysCheckbox) {
                     includeBlackKeysCheckbox.disabled = false;
                 }
+            }
+            
+            // 进阶和困难模式时，音组选择不可选
+            if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+                octaveRadios.forEach(radio => {
+                    radio.disabled = true;
+                });
+            } else {
+                // 简单模式时，启用音组选择
+                octaveRadios.forEach(radio => {
+                    radio.disabled = false;
+                });
             }
         });
     }
@@ -373,6 +393,13 @@ function initCMajorScalePractice() {
     // 初始化调式选择的可用性
     updateKeyScaleAvailability();
     
+    // 初始化音组选择的可用性
+    if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+        octaveRadios.forEach(radio => {
+            radio.disabled = true;
+        });
+    }
+    
     // 开始按钮事件
     startBtn.addEventListener('click', function() {
         if (isPlaying) return;
@@ -444,6 +471,12 @@ function initCMajorScalePractice() {
             
             // 添加琴键点击事件
             key.addEventListener('click', function() {
+                // 在考试模式等待回答时，允许点击
+                if (isWaitingForAnswer) {
+                    // 考试模式下的点击由handleKeyClickForExam处理
+                    return;
+                }
+                
                 // 只有在未开始练习或者在结果显示期间才能点击发声
                 // isPlaying为false表示未开始练习，或者在结果显示期间
                 if (!isPlaying) {
@@ -560,43 +593,61 @@ function initCMajorScalePractice() {
         audioSystem.playNote(randomNote, randomOctave, halfNoteDuration);
         await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
         
-        // 显示结果
-        if (!isPlaying) return;
-        
-        resultText.textContent = '最后随机播放的音是：';
-        resultNote.textContent = randomNote + randomOctave;
-        
-        // 高亮对应的琴键（绿色）
-        highlightResultKey(randomNote, randomOctave);
-        
-        // 语音播放唱名
-        speakNoteName(randomNote);
-        
-        // 停顿指定时间后继续
-        timer = setTimeout(() => {
-            if (isPlaying) {
-                // 当难度为进阶或困难时，随机选择其他音组
-                if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
-                    // 定义可选的音组范围
-                    const availableOctaves = [2, 3, 4, 5, 6, 7];
-                    // 过滤掉当前音组，得到可选择的音组
-                    const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
-                    // 随机选择一个音组
-                    if (availableOtherOctaves.length > 0) {
-                        const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
-                        currentOctave = availableOtherOctaves[randomIndex];
-                        // 更新对应的音组选择框
-                        const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
-                        if (octaveRadio) {
-                            octaveRadio.checked = true;
+        // 检查是否是考试模式
+        if (currentMode === 'exam') {
+            // 考试模式：等待用户回答
+            examRandomNote = randomNote;
+            examRandomOctave = randomOctave;
+            isWaitingForAnswer = true;
+            
+            resultText.textContent = '请在钢琴上选择最后播放的音：';
+            resultNote.textContent = '';
+            
+            // 添加钢琴键点击事件监听器（考试模式专用）
+            const pianoKeys = document.querySelectorAll('.key');
+            pianoKeys.forEach(key => {
+                // 移除可能存在的旧事件监听器
+                key.removeEventListener('click', handleKeyClickForExam);
+                // 添加新的事件监听器
+                key.addEventListener('click', handleKeyClickForExam);
+            });
+        } else {
+            // 训练模式：直接显示结果
+            resultText.textContent = '最后随机播放的音是：';
+            resultNote.textContent = randomNote + randomOctave;
+            
+            // 高亮对应的琴键（绿色）
+            highlightResultKey(randomNote, randomOctave);
+            
+            // 语音播放唱名
+            speakNoteName(randomNote);
+            
+            // 停顿指定时间后继续
+            timer = setTimeout(() => {
+                if (isPlaying) {
+                    // 当难度为进阶或困难时，随机选择其他音组
+                    if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+                        // 定义可选的音组范围
+                        const availableOctaves = [2, 3, 4, 5, 6, 7];
+                        // 过滤掉当前音组，得到可选择的音组
+                        const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
+                        // 随机选择一个音组
+                        if (availableOtherOctaves.length > 0) {
+                            const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
+                            currentOctave = availableOtherOctaves[randomIndex];
+                            // 更新对应的音组选择框
+                            const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
+                            if (octaveRadio) {
+                                octaveRadio.checked = true;
+                            }
+                            // 重新生成钢琴键盘以适应新的音组
+                            generateCMajorKeyboard(pianoKeyboard);
                         }
-                        // 重新生成钢琴键盘以适应新的音组
-                        generateCMajorKeyboard(pianoKeyboard);
                     }
+                    playCMajorScale();
                 }
-                playCMajorScale();
-            }
-        }, currentPause * 1000);
+            }, currentPause * 1000);
+        }
     }
     
     // 根据调式获取对应的音阶音符
@@ -670,6 +721,99 @@ function initCMajorScalePractice() {
         keys.forEach(key => {
             key.classList.remove('highlight', 'result-highlight');
         });
+    }
+    
+    // 考试模式下处理钢琴键点击
+    function handleKeyClickForExam() {
+        if (!isWaitingForAnswer) return;
+        
+        const clickedNote = this.dataset.note;
+        const clickedOctave = parseInt(this.dataset.octave);
+        
+        // 检查用户回答是否正确
+        const isCorrect = clickedNote === examRandomNote && clickedOctave === examRandomOctave;
+        
+        // 计分
+        if (isCorrect) {
+            examScore += 5; // 每组5分
+        }
+        
+        // 显示结果
+        resultText.textContent = isCorrect ? '回答正确！' : '回答错误！';
+        resultNote.textContent = examRandomNote + examRandomOctave;
+        
+        // 高亮对应的琴键
+        highlightResultKey(examRandomNote, examRandomOctave);
+        
+        // 再次播放正确的随机音
+        const fixedBPM = 90;
+        const halfNoteDuration = 60 / fixedBPM * 2;
+        audioSystem.playNote(examRandomNote, examRandomOctave, halfNoteDuration);
+        
+        // 语音播放唱名
+        speakNoteName(examRandomNote);
+        
+        // 标记为不再等待回答
+        isWaitingForAnswer = false;
+        
+        // 增加考试组号
+        examCurrentGroup++;
+        
+        // 检查考试是否结束
+        if (examCurrentGroup >= examTotalGroups) {
+            // 考试结束
+            setTimeout(() => {
+                resultText.textContent = '考试结束！';
+                resultNote.textContent = `本次考试分数：${examScore}分`;
+                
+                // 语音提示考试分数
+                if (window.speechSynthesis) {
+                    const utterance = new SpeechSynthesisUtterance(`本次考试分数：${examScore}分`);
+                    utterance.lang = 'zh-CN';
+                    utterance.rate = 0.8;
+                    utterance.pitch = 1.0;
+                    utterance.volume = 1.0;
+                    speechSynthesis.speak(utterance);
+                }
+                
+                // 停止播放
+                isPlaying = false;
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                
+                // 重置考试变量
+                examScore = 0;
+                examCurrentGroup = 0;
+                examRandomNote = null;
+                examRandomOctave = null;
+            }, 2000);
+        } else {
+            // 继续下一组
+            setTimeout(() => {
+                if (isPlaying) {
+                    // 当难度为进阶或困难时，随机选择其他音组
+                    if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+                        // 定义可选的音组范围
+                        const availableOctaves = [2, 3, 4, 5, 6, 7];
+                        // 过滤掉当前音组，得到可选择的音组
+                        const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
+                        // 随机选择一个音组
+                        if (availableOtherOctaves.length > 0) {
+                            const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
+                            currentOctave = availableOtherOctaves[randomIndex];
+                            // 更新对应的音组选择框
+                            const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
+                            if (octaveRadio) {
+                                octaveRadio.checked = true;
+                            }
+                            // 重新生成钢琴键盘以适应新的音组
+                            generateCMajorKeyboard(pianoKeyboard);
+                        }
+                    }
+                    playCMajorScale();
+                }
+            }, currentPause * 1000);
+        }
     }
 }
 
