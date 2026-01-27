@@ -269,6 +269,23 @@ function initCMajorScalePractice() {
     if (modeSelect) {
         modeSelect.addEventListener('change', function() {
             currentMode = this.value;
+            
+            // 当选择考试模式时，初始提示每组考试20题
+            if (currentMode === 'exam') {
+                resultText.textContent = `考试模式：共${examTotalGroups}题，每题5分，总分100分`;
+                resultNote.textContent = '';
+                
+                // 重置考试变量
+                examScore = 0;
+                examCurrentGroup = 0;
+                examRandomNote = null;
+                examRandomOctave = null;
+                isWaitingForAnswer = false;
+            } else {
+                // 训练模式时，显示默认提示
+                resultText.textContent = 'C大调自然音阶练习';
+                resultNote.textContent = '';
+            }
         });
     }
     
@@ -398,6 +415,12 @@ function initCMajorScalePractice() {
         octaveRadios.forEach(radio => {
             radio.disabled = true;
         });
+    }
+    
+    // 初始化模式提示
+    if (currentMode === 'exam') {
+        resultText.textContent = `考试模式：共${examTotalGroups}题，每题5分，总分100分`;
+        resultNote.textContent = '';
     }
     
     // 开始按钮事件
