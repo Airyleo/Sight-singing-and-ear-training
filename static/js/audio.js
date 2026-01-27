@@ -114,7 +114,7 @@ class AudioSystem {
             'Bb1': 'A_1s.mp3',
             'B1': 'B_1.mp3',
             
-            // 中音区 (C2 - B2) - 对应大写字母文件
+            // 低音区 (C2 - B2) - 对应C到B文件
             'C2': 'C.mp3',
             'C#2': 'Cs.mp3',
             'Db2': 'Cs.mp3',
@@ -133,26 +133,26 @@ class AudioSystem {
             'Bb2': 'As.mp3',
             'B2': 'B.mp3',
             
-            // 高音区 (C3 - B3) - 对应小写字母文件
-            'C3': 'c.mp3',
-            'C#3': 'cs.mp3',
-            'Db3': 'cs.mp3',
-            'D3': 'd.mp3',
-            'D#3': 'ds.mp3',
-            'Eb3': 'ds.mp3',
-            'E3': 'e.mp3',
-            'F3': 'f.mp3',
-            'F#3': 'fs.mp3',
-            'Gb3': 'fs.mp3',
-            'G3': 'g.mp3',
-            'G#3': 'gs.mp3',
-            'Ab3': 'gs.mp3',
-            'A3': 'aa.mp3', // 单小写字母用双小写字母表示
+            // 中音区 (C3 - B3) - 对应aa到bb文件
+            'C3': 'cc.mp3',
+            'C#3': 'ccs.mp3',
+            'Db3': 'ccs.mp3',
+            'D3': 'dd.mp3',
+            'D#3': 'dds.mp3',
+            'Eb3': 'dds.mp3',
+            'E3': 'ee.mp3',
+            'F3': 'ff.mp3',
+            'F#3': 'ffs.mp3',
+            'Gb3': 'ffs.mp3',
+            'G3': 'gg.mp3',
+            'G#3': 'ggs.mp3',
+            'Ab3': 'ggs.mp3',
+            'A3': 'aa.mp3',
             'A#3': 'aas.mp3',
             'Bb3': 'aas.mp3',
             'B3': 'bb.mp3',
             
-            // 超高音区 (C4 - B4) - 对应c1到b1文件（保持不变）
+            // 高音区 (C4 - B4) - 对应c1到b1文件
             'C4': 'c1.mp3',
             'C#4': 'c1s.mp3',
             'Db4': 'c1s.mp3',

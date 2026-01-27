@@ -205,15 +205,28 @@ function initCMajorScalePractice() {
     const pauseSlider = document.getElementById('pause');
     const pauseValue = document.getElementById('pause-value');
     const includeBlackKeysCheckbox = document.getElementById('include-black-keys');
+    const skipScaleCheckbox = document.getElementById('skip-scale');
+    const modeSelect = document.getElementById('mode');
+    const difficultySelect = document.getElementById('difficulty');
     const resultArea = document.getElementById('result-area');
     const resultText = resultArea.querySelector('.result-text');
     const resultNote = resultArea.querySelector('.result-note');
+    
+    // 音组选择和调式选择元素
+    const octaveRadios = document.querySelectorAll('input[name="octave-group"]');
+    const keyScaleRadios = document.querySelectorAll('input[name="key-scale"]');
     
     // 变量
     let isPlaying = false;
     let currentSpeed = 100;
     let currentPause = 3;
     let timer = null;
+    let includeBlackKeys = false;
+    let skipScale = false;
+    let currentMode = 'training';
+    let currentDifficulty = 'easy';
+    let currentOctave = 4; // 默认C4音组
+    let currentKeyScale = 'C'; // 默认C大调
     
     // 生成C大调钢琴键盘（从C4到C5）
     generateCMajorKeyboard(pianoKeyboard);
@@ -229,6 +242,122 @@ function initCMajorScalePractice() {
         currentPause = parseFloat(this.value);
         pauseValue.textContent = currentPause;
     });
+    
+    // 包含黑键复选框事件
+    if (includeBlackKeysCheckbox) {
+        includeBlackKeysCheckbox.addEventListener('change', function() {
+            includeBlackKeys = this.checked;
+        });
+    }
+    
+    // 不播放音阶复选框事件
+    if (skipScaleCheckbox) {
+        skipScaleCheckbox.addEventListener('change', function() {
+            skipScale = this.checked;
+        });
+    }
+    
+    // 模式选择事件
+    if (modeSelect) {
+        modeSelect.addEventListener('change', function() {
+            currentMode = this.value;
+        });
+    }
+    
+    // 难度选择事件
+    if (difficultySelect) {
+        difficultySelect.addEventListener('change', function() {
+            currentDifficulty = this.value;
+        });
+    }
+    
+    // 音组选择事件
+    octaveRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.checked) {
+                currentOctave = parseInt(this.value);
+                // 重新生成钢琴键盘以适应新的音组
+                generateCMajorKeyboard(pianoKeyboard);
+            }
+        });
+    });
+    
+    // 调式选择事件
+    keyScaleRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            // 只有进阶和困难难度才能切换调式
+            if (currentDifficulty === 'easy') {
+                // 简单难度下强制使用C大调
+                document.getElementById('scale-c').checked = true;
+                currentKeyScale = 'C';
+                return;
+            }
+            
+            if (this.checked) {
+                currentKeyScale = this.value;
+                // 重新生成对应调式的钢琴键盘
+                updatePianoForKeyScale();
+            }
+        });
+    });
+    
+    // 难度选择事件（更新调式选择的可用性）
+    if (difficultySelect) {
+        difficultySelect.addEventListener('change', function() {
+            currentDifficulty = this.value;
+            
+            // 更新调式选择的可用性
+            updateKeyScaleAvailability();
+        });
+    }
+    
+    // 更新调式选择的可用性
+    function updateKeyScaleAvailability() {
+        keyScaleRadios.forEach(radio => {
+            if (currentDifficulty === 'easy') {
+                // 简单难度下禁用所有调式选择，除了C大调
+                if (radio.value !== 'C') {
+                    radio.disabled = true;
+                } else {
+                    radio.disabled = false;
+                    radio.checked = true;
+                    currentKeyScale = 'C';
+                }
+            } else {
+                // 进阶和困难难度下启用所有调式选择
+                radio.disabled = false;
+            }
+        });
+        
+        // 重新生成钢琴键盘以适应新的调式
+        updatePianoForKeyScale();
+    }
+    
+    // 根据当前调式更新钢琴键盘
+    function updatePianoForKeyScale() {
+        // 重新生成钢琴键盘
+        generateCMajorKeyboard(pianoKeyboard);
+        
+        // 这里可以添加调式对应的样式变化逻辑
+        // 例如更改钢琴的颜色主题或添加调式标记
+        updatePianoStyleForKeyScale();
+    }
+    
+    // 根据当前调式更新钢琴样式
+    function updatePianoStyleForKeyScale() {
+        // 可以根据不同调式设置不同的样式
+        // 例如更改钢琴键盘的颜色主题
+        const pianoContainer = document.querySelector('.piano-container');
+        if (pianoContainer) {
+            // 移除所有调式相关的样式类
+            pianoContainer.className = pianoContainer.className.replace(/\bkey-scale-\w+\b/g, '');
+            // 添加当前调式的样式类
+            pianoContainer.classList.add(`key-scale-${currentKeyScale.toLowerCase()}`);
+        }
+    }
+    
+    // 初始化调式选择的可用性
+    updateKeyScaleAvailability();
     
     // 开始按钮事件
     startBtn.addEventListener('click', function() {
@@ -264,31 +393,33 @@ function initCMajorScalePractice() {
         removeAllHighlights();
     });
     
-    // 生成C大调钢琴键盘（从C4到C5，包含所有黑白键）
+    // 生成C大调钢琴键盘（根据当前音组，包含所有黑白键）
     function generateCMajorKeyboard(container) {
         container.innerHTML = '';
         
         // 完整的钢琴键配置（包含黑白键）
-        // 格式：[音符名称, 八度, 是否白键]
-        const pianoKeys = [
-            ['C', 4, true],
-            ['C#', 4, false],
-            ['D', 4, true],
-            ['D#', 4, false],
-            ['E', 4, true],
-            ['F', 4, true],
-            ['F#', 4, false],
-            ['G', 4, true],
-            ['G#', 4, false],
-            ['A', 4, true],
-            ['A#', 4, false],
-            ['B', 4, true],
-            ['C', 5, true]
+        // 格式：[音符名称, 是否白键]
+        const keyPattern = [
+            ['C', true],
+            ['C#', false],
+            ['D', true],
+            ['D#', false],
+            ['E', true],
+            ['F', true],
+            ['F#', false],
+            ['G', true],
+            ['G#', false],
+            ['A', true],
+            ['A#', false],
+            ['B', true],
+            ['C', true]
         ];
         
         // 生成钢琴键
-        for (let i = 0; i < pianoKeys.length; i++) {
-            const [note, octave, isWhite] = pianoKeys[i];
+        for (let i = 0; i < keyPattern.length; i++) {
+            const [note, isWhite] = keyPattern[i];
+            // 计算八度：前12个键使用currentOctave，最后一个C键使用currentOctave + 1
+            const octave = i < 12 ? currentOctave : currentOctave + 1;
             
             const key = document.createElement('div');
             key.className = `key ${isWhite ? 'white' : 'black'}`;
@@ -320,7 +451,7 @@ function initCMajorScalePractice() {
         }
     }
     
-    // 播放C大调音阶
+    // 播放对应调式的音阶
     async function playCMajorScale() {
         if (!isPlaying) return;
         
@@ -329,44 +460,50 @@ function initCMajorScalePractice() {
         resultNote.textContent = '';
         removeAllHighlights();
         
-        // C大调音阶音符
-        const cMajorNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'];
-        const octaves = [4, 4, 4, 4, 4, 4, 4, 5];
+        // 根据当前调式获取对应的音阶音符
+        const scaleNotes = getScaleNotesForKey(currentKeyScale);
+        // 根据当前音组生成对应的八度数组
+        const octaves = [];
+        for (let i = 0; i < scaleNotes.length; i++) {
+            octaves.push(i < scaleNotes.length - 1 ? currentOctave : currentOctave + 1);
+        }
         
         // 计算四分音符时值（根据当前BPM）
         const quarterNoteDuration = 60 / currentSpeed;
         
-        // 依次播放CDEFGABC（C5是高八度）
-        for (let i = 0; i < cMajorNotes.length; i++) {
-            if (!isPlaying) return;
-            
-            const note = cMajorNotes[i];
-            const octave = octaves[i];
-            
-            // 高亮当前琴键
-            highlightKey(note, octave);
-            
-            // 播放音符 - 使用四分音符时值
-            audioSystem.playNote(note, octave, quarterNoteDuration);
-            
-            // 等待音符播放完毕
-            await new Promise(resolve => setTimeout(resolve, quarterNoteDuration * 1000));
-            
-            // 移除高亮
-            removeHighlight(note, octave);
+        // 如果不跳过音阶，播放对应调式的音阶
+        if (!skipScale) {
+            for (let i = 0; i < scaleNotes.length; i++) {
+                if (!isPlaying) return;
+                
+                const note = scaleNotes[i];
+                const octave = octaves[i];
+                
+                // 高亮当前琴键
+                highlightKey(note, octave);
+                
+                // 播放音符 - 使用四分音符时值
+                audioSystem.playNote(note, octave, quarterNoteDuration);
+                
+                // 等待音符播放完毕
+                await new Promise(resolve => setTimeout(resolve, quarterNoteDuration * 1000));
+                
+                // 移除高亮
+                removeHighlight(note, octave);
+            }
         }
         
-        // 播放C4三次，然后随机播放一个音
+        // 播放当前调式的主音三次，然后随机播放一个音
         if (!isPlaying) return;
         
         // 固定BPM=90，二分音符时值
         const fixedBPM = 90;
         const halfNoteDuration = 60 / fixedBPM * 2; // 二分音符 = 2个四分音符
         
-        // 播放C4三次（二分音符时值）
+        // 播放当前调式的主音三次（二分音符时值）
         for (let i = 0; i < 3; i++) {
             if (!isPlaying) return;
-            audioSystem.playNote('C', 4, halfNoteDuration);
+            audioSystem.playNote(scaleNotes[0], currentOctave, halfNoteDuration);
             await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
         }
         
@@ -374,9 +511,6 @@ function initCMajorScalePractice() {
         if (!isPlaying) return;
         
         let randomNote, randomOctave;
-        
-        // 检查是否包含黑键
-        const includeBlackKeys = includeBlackKeysCheckbox && includeBlackKeysCheckbox.checked;
         
         if (includeBlackKeys) {
             // 包含黑键：从所有琴键中随机选择
@@ -387,15 +521,15 @@ function initCMajorScalePractice() {
                 randomNote = selectedKey.dataset.note;
                 randomOctave = parseInt(selectedKey.dataset.octave);
             } else {
-                // 如果没有找到琴键，回退到原始逻辑
-                const randomIndex = Math.floor(Math.random() * cMajorNotes.length);
-                randomNote = cMajorNotes[randomIndex];
+                // 如果没有找到琴键，回退到当前调式的音阶中选择
+                const randomIndex = Math.floor(Math.random() * scaleNotes.length);
+                randomNote = scaleNotes[randomIndex];
                 randomOctave = octaves[randomIndex];
             }
         } else {
-            // 不包含黑键：只从C大调音阶的白键中选择
-            const randomIndex = Math.floor(Math.random() * cMajorNotes.length);
-            randomNote = cMajorNotes[randomIndex];
+            // 不包含黑键：从当前调式的音阶中选择
+            const randomIndex = Math.floor(Math.random() * scaleNotes.length);
+            randomNote = scaleNotes[randomIndex];
             randomOctave = octaves[randomIndex];
         }
         
@@ -421,6 +555,30 @@ function initCMajorScalePractice() {
                 playCMajorScale();
             }
         }, currentPause * 1000);
+    }
+    
+    // 根据调式获取对应的音阶音符
+    function getScaleNotesForKey(key) {
+        // 大调音阶的音程模式：全全半全全全半
+        // 不同调式的音阶音符
+        const keyScales = {
+            'C': ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
+            'G': ['G', 'A', 'B', 'C', 'D', 'E', 'F#', 'G'],
+            'D': ['D', 'E', 'F#', 'G', 'A', 'B', 'C#', 'D'],
+            'A': ['A', 'B', 'C#', 'D', 'E', 'F#', 'G#', 'A'],
+            'E': ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#', 'E'],
+            'B': ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#', 'B'],
+            'F#': ['F#', 'G#', 'A#', 'B', 'C#', 'D#', 'E#', 'F#'],
+            'Gb': ['Gb', 'Ab', 'Bb', 'Cb', 'Db', 'Eb', 'F', 'Gb'],
+            'F': ['F', 'G', 'A', 'Bb', 'C', 'D', 'E', 'F'],
+            'Bb': ['Bb', 'C', 'D', 'Eb', 'F', 'G', 'A', 'Bb'],
+            'Eb': ['Eb', 'F', 'G', 'Ab', 'Bb', 'C', 'D', 'Eb'],
+            'Ab': ['Ab', 'Bb', 'C', 'Db', 'Eb', 'F', 'G', 'Ab'],
+            'Db': ['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb', 'C', 'Db'],
+            'C#': ['C#', 'D#', 'E#', 'F#', 'G#', 'A#', 'B#', 'C#']
+        };
+        
+        return keyScales[key] || keyScales['C']; // 默认返回C大调音阶
     }
     
     // 高亮琴键
