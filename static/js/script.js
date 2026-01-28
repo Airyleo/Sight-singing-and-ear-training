@@ -661,6 +661,11 @@ function initCMajorScalePractice() {
                 }
             }
             
+            // 特殊处理E#音符，确保显示为F键
+            if (note === 'E#') {
+                note = 'F';
+            }
+            
             // 判断是否是白键
             const isWhite = !note.includes('#') && !note.includes('b');
             
@@ -677,7 +682,7 @@ function initCMajorScalePractice() {
             return true;
         }
         
-        // 简化的等音映射，只考虑常见的等音关系
+        // 完善的等音映射，包含所有可能的等音关系
         const enharmonicMap = {
             'C': ['B#'],
             'C#': ['Db'],
@@ -687,6 +692,8 @@ function initCMajorScalePractice() {
             'Eb': ['D#'],
             'E': ['Fb'],
             'F': ['E#'],
+            'E#': ['F'],
+            'Fb': ['E'],
             'F#': ['Gb'],
             'Gb': ['F#'],
             'G': [],
@@ -702,6 +709,93 @@ function initCMajorScalePractice() {
         // 检查note1是否在note2的等音列表中，或note2是否在note1的等音列表中
         return (enharmonicMap[note1] && enharmonicMap[note1].includes(note2)) || 
                (enharmonicMap[note2] && enharmonicMap[note2].includes(note1));
+    }
+    
+    // 获取音符的科学记号法表示
+    function getScientificNotation(note, octave) {
+        // 尝试直接从scientificToKeyMap中查找
+        const directScientific = `${note}${octave}`;
+        if (window.scientificToKeyMap && window.scientificToKeyMap[directScientific]) {
+            return directScientific;
+        }
+        
+        // 如果找不到，尝试查找等音
+        if (window.keyMapping) {
+            for (const key of window.keyMapping) {
+                if (key.octave === octave && isEnharmonic(key.noteName, note)) {
+                    return key.scientific;
+                }
+            }
+        }
+        
+        // 如果还是找不到，返回原始表示
+        return directScientific;
+    }
+    
+    // 获取音符的实际播放名称（考虑等音关系）
+    function getPlayableNoteName(note, octave) {
+        // 特殊处理E#和Fb等音符
+        if (note === 'E#') {
+            return 'F';
+        }
+        if (note === 'Fb') {
+            return 'E';
+        }
+        if (note === 'B#') {
+            return 'C';
+        }
+        if (note === 'Cb') {
+            return 'B';
+        }
+        
+        // 尝试直接从scientificToKeyMap中查找
+        const directScientific = `${note}${octave}`;
+        if (window.scientificToKeyMap && window.scientificToKeyMap[directScientific]) {
+            return note;
+        }
+        
+        // 如果找不到，尝试查找等音
+        if (window.keyMapping) {
+            for (const key of window.keyMapping) {
+                if (key.octave === octave && isEnharmonic(key.noteName, note)) {
+                    return key.noteName;
+                }
+            }
+        }
+        
+        // 如果还是找不到，返回原始音符名称
+        return note;
+    }
+    
+    // 计算音阶中每个音符的正确八度
+    function calculateOctaves(scaleNotes, startOctave) {
+        const octaves = [];
+        let currentOctave = startOctave;
+        let previousNote = null;
+        
+        // 音符音高顺序（C开始）
+        const noteOrder = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'];
+        
+        for (const note of scaleNotes) {
+            // 处理特殊音符
+            const normalizedNote = getPlayableNoteName(note, currentOctave);
+            
+            // 检查是否需要增加八度
+            if (previousNote) {
+                const previousIndex = noteOrder.indexOf(previousNote);
+                const currentIndex = noteOrder.indexOf(normalizedNote);
+                
+                // 如果当前音符在音高顺序中位于前一个音符之前，说明跨八度了
+                if (currentIndex < previousIndex) {
+                    currentOctave++;
+                }
+            }
+            
+            octaves.push(currentOctave);
+            previousNote = normalizedNote;
+        }
+        
+        return octaves;
     }
     
     // 根据音符名称和八度获取键信息
@@ -757,11 +851,8 @@ function initCMajorScalePractice() {
         
         // 根据当前调式获取对应的音阶音符
         const scaleNotes = getScaleNotesForKey(currentKeyScale);
-        // 根据当前音组生成对应的八度数组
-        const octaves = [];
-        for (let i = 0; i < scaleNotes.length; i++) {
-            octaves.push(i < scaleNotes.length - 1 ? currentOctave : currentOctave + 1);
-        }
+        // 根据当前音组和音符实际音高关系计算正确的八度数组
+        const octaves = calculateOctaves(scaleNotes, currentOctave);
         
         // 计算四分音符时值（根据当前BPM）
         const quarterNoteDuration = 60 / currentSpeed;
@@ -777,8 +868,11 @@ function initCMajorScalePractice() {
                 // 高亮当前琴键
                 highlightKey(note, octave);
                 
+                // 获取实际可播放的音符名称（考虑等音关系）
+                const playableNote = getPlayableNoteName(note, octave);
+                
                 // 播放音符 - 使用四分音符时值
-                audioSystem.playNote(note, octave, quarterNoteDuration);
+                audioSystem.playNote(playableNote, octave, quarterNoteDuration);
                 
                 // 等待音符播放完毕
                 await new Promise(resolve => setTimeout(resolve, quarterNoteDuration * 1000));
@@ -798,7 +892,8 @@ function initCMajorScalePractice() {
         // 播放当前调式的主音两次（二分音符时值）
         for (let i = 0; i < 2; i++) {
             if (!isPlaying) return;
-            audioSystem.playNote(scaleNotes[0], currentOctave, halfNoteDuration);
+            const playableRootNote = getPlayableNoteName(scaleNotes[0], currentOctave);
+            audioSystem.playNote(playableRootNote, currentOctave, halfNoteDuration);
             await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
         }
         
@@ -807,29 +902,16 @@ function initCMajorScalePractice() {
         
         let randomNote, randomOctave;
         
-        if (includeBlackKeys) {
-            // 包含黑键：从所有琴键中随机选择
-            const allKeys = document.querySelectorAll('.key[data-note][data-octave]');
-            if (allKeys.length > 0) {
-                const randomKeyIndex = Math.floor(Math.random() * allKeys.length);
-                const selectedKey = allKeys[randomKeyIndex];
-                randomNote = selectedKey.dataset.note;
-                randomOctave = parseInt(selectedKey.dataset.octave);
-            } else {
-                // 如果没有找到琴键，回退到当前调式的音阶中选择
-                const randomIndex = Math.floor(Math.random() * scaleNotes.length);
-                randomNote = scaleNotes[randomIndex];
-                randomOctave = octaves[randomIndex];
-            }
-        } else {
-            // 不包含黑键：从当前调式的音阶中选择
-            const randomIndex = Math.floor(Math.random() * scaleNotes.length);
-            randomNote = scaleNotes[randomIndex];
-            randomOctave = octaves[randomIndex];
-        }
+        // 从当前调式的音阶中选择随机音，确保在当前调式范围内
+        const randomIndex = Math.floor(Math.random() * scaleNotes.length);
+        randomNote = scaleNotes[randomIndex];
+        randomOctave = octaves[randomIndex];
+        
+        // 获取实际可播放的随机音符名称（考虑等音关系）
+        const playableRandomNote = getPlayableNoteName(randomNote, randomOctave);
         
         // 播放随机音（二分音符时值）
-        audioSystem.playNote(randomNote, randomOctave, halfNoteDuration);
+        audioSystem.playNote(playableRandomNote, randomOctave, halfNoteDuration);
         await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
         
         // 停顿2秒
@@ -838,7 +920,7 @@ function initCMajorScalePractice() {
         
         // 再次播放相同的随机音
         if (!isPlaying) return;
-        audioSystem.playNote(randomNote, randomOctave, halfNoteDuration);
+        audioSystem.playNote(playableRandomNote, randomOctave, halfNoteDuration);
         await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
         
         // 检查是否是考试模式
@@ -926,7 +1008,20 @@ function initCMajorScalePractice() {
     
     // 高亮琴键
     function highlightKey(note, octave) {
-        const key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        // 尝试直接查找
+        let key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        
+        // 如果找不到，尝试查找等音
+        if (!key) {
+            const allKeys = document.querySelectorAll(`[data-octave="${octave}"]`);
+            for (const k of allKeys) {
+                if (isEnharmonic(k.dataset.note, note)) {
+                    key = k;
+                    break;
+                }
+            }
+        }
+        
         if (key) {
             key.classList.add('highlight');
         }
@@ -951,7 +1046,20 @@ function initCMajorScalePractice() {
     
     // 高亮结果琴键（绿色）
     function highlightResultKey(note, octave) {
-        const key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        // 尝试直接查找
+        let key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        
+        // 如果找不到，尝试查找等音
+        if (!key) {
+            const allKeys = document.querySelectorAll(`[data-octave="${octave}"]`);
+            for (const k of allKeys) {
+                if (isEnharmonic(k.dataset.note, note)) {
+                    key = k;
+                    break;
+                }
+            }
+        }
+        
         if (key) {
             key.classList.add('result-highlight');
         }
@@ -959,7 +1067,20 @@ function initCMajorScalePractice() {
     
     // 移除单个琴键高亮
     function removeHighlight(note, octave) {
-        const key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        // 尝试直接查找
+        let key = document.querySelector(`[data-note="${note}"][data-octave="${octave}"]`);
+        
+        // 如果找不到，尝试查找等音
+        if (!key) {
+            const allKeys = document.querySelectorAll(`[data-octave="${octave}"]`);
+            for (const k of allKeys) {
+                if (isEnharmonic(k.dataset.note, note)) {
+                    key = k;
+                    break;
+                }
+            }
+        }
+        
         if (key) {
             key.classList.remove('highlight', 'result-highlight');
         }
@@ -998,7 +1119,8 @@ function initCMajorScalePractice() {
         // 再次播放正确的随机音
         const fixedBPM = 90;
         const halfNoteDuration = 60 / fixedBPM * 2;
-        audioSystem.playNote(examRandomNote, examRandomOctave, halfNoteDuration);
+        const playableExamNote = getPlayableNoteName(examRandomNote, examRandomOctave);
+        audioSystem.playNote(playableExamNote, examRandomOctave, halfNoteDuration);
         
         // 语音播放唱名
         speakNoteName(examRandomNote);
