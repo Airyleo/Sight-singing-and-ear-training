@@ -311,7 +311,7 @@
         .key.black {
             width: 48px;
             height: 170px;
-            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+            background: #000000;
             margin: 0 -24px;
             z-index: 2;
             color: white;
@@ -517,9 +517,10 @@
             color: white;
             text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
             font-size: 0.9rem;
-            font-weight: bold;
+            font-weight: normal;
             margin-bottom: 1rem;
-            text-align: center;
+            text-align: left;
+            margin-left: 0rem;
             font-style: italic;
         }
         
@@ -703,7 +704,13 @@
                 <div class="piano-photo-credit">@Photo by Keith Misner on Unsplash</div>
                 
                 <!-- 自然大调音阶选项 -->
-                <div class="major-scale-options">
+                <div class="major-scale-options" style="width: 150px;">
+                    <div class="form-check mb-3" style="display: flex; flex-direction: row; align-items: center; justify-content: flex-start; height: 18px; padding: 0; margin: 0;">
+                        <input class="form-check-input" type="checkbox" id="hide-note-names" style="transform: none; accent-color: white; margin: 0; vertical-align: middle; height: 16px; width: 16px;">
+                        <label class="form-check-label" for="hide-note-names" style="color: white; text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3); font-size: 0.9rem; font-style: italic; margin-left: 0.8rem; margin-right: 0; margin-top: 0; margin-bottom: 0; line-height: 18px; height: 18px; white-space: nowrap;">
+                            不显示音名
+                        </label>
+                    </div>
                     <h4 class="major-scale-title">自然大调</h4>
                     <div class="major-scale-columns">
                         <div class="major-scale-column">

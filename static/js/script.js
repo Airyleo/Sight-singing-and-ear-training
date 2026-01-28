@@ -206,6 +206,7 @@ function initCMajorScalePractice() {
     const pauseValue = document.getElementById('pause-value');
     const includeBlackKeysCheckbox = document.getElementById('include-black-keys');
     const skipScaleCheckbox = document.getElementById('skip-scale');
+    const hideNoteNamesCheckbox = document.getElementById('hide-note-names');
     const modeSelect = document.getElementById('mode');
     const difficultySelect = document.getElementById('difficulty');
     const resultArea = document.getElementById('result-area');
@@ -214,7 +215,7 @@ function initCMajorScalePractice() {
     
     // 音组选择和调式选择元素
     const octaveRadios = document.querySelectorAll('input[name="octave-group"]');
-    const keyScaleRadios = document.querySelectorAll('input[name="key-scale"]');
+    const keyScaleRadios = document.querySelectorAll('input[name="major-scale"]');
     
     // 变量
     let isPlaying = false;
@@ -223,6 +224,7 @@ function initCMajorScalePractice() {
     let timer = null;
     let includeBlackKeys = false;
     let skipScale = false;
+    let hideNoteNames = false;
     let currentMode = 'training';
     let currentDifficulty = 'easy';
     let currentOctave = 4; // 默认C4音组
@@ -262,6 +264,15 @@ function initCMajorScalePractice() {
     if (skipScaleCheckbox) {
         skipScaleCheckbox.addEventListener('change', function() {
             skipScale = this.checked;
+        });
+    }
+    
+    // 不显示音名复选框事件
+    if (hideNoteNamesCheckbox) {
+        hideNoteNamesCheckbox.addEventListener('change', function() {
+            hideNoteNames = this.checked;
+            // 重新生成钢琴键盘，应用新的设置
+            updatePianoForKeyScale();
         });
     }
     
@@ -336,14 +347,6 @@ function initCMajorScalePractice() {
     // 调式选择事件
     keyScaleRadios.forEach(radio => {
         radio.addEventListener('change', function() {
-            // 只有进阶和困难难度才能切换调式
-            if (currentDifficulty === 'easy') {
-                // 简单难度下强制使用C大调
-                document.getElementById('scale-c').checked = true;
-                currentKeyScale = 'C';
-                return;
-            }
-            
             if (this.checked) {
                 currentKeyScale = this.value;
                 // 重新生成对应调式的钢琴键盘
@@ -365,19 +368,8 @@ function initCMajorScalePractice() {
     // 更新调式选择的可用性
     function updateKeyScaleAvailability() {
         keyScaleRadios.forEach(radio => {
-            if (currentDifficulty === 'easy') {
-                // 简单难度下禁用所有调式选择，除了C大调
-                if (radio.value !== 'C') {
-                    radio.disabled = true;
-                } else {
-                    radio.disabled = false;
-                    radio.checked = true;
-                    currentKeyScale = 'C';
-                }
-            } else {
-                // 进阶和困难难度下启用所有调式选择
-                radio.disabled = false;
-            }
+            // 所有难度下都启用所有调式选择
+            radio.disabled = false;
         });
         
         // 重新生成钢琴键盘以适应新的调式
@@ -457,40 +449,113 @@ function initCMajorScalePractice() {
         removeAllHighlights();
     });
     
-    // 生成C大调钢琴键盘（根据当前音组，包含所有黑白键）
+    // 生成对应调式的钢琴键盘（根据当前音组，包含所有黑白键）
     function generateCMajorKeyboard(container) {
         container.innerHTML = '';
         
-        // 完整的钢琴键配置（包含黑白键）
-        // 格式：[音符名称, 是否白键]
-        const keyPattern = [
-            ['C', true],
-            ['C#', false],
-            ['D', true],
-            ['D#', false],
-            ['E', true],
-            ['F', true],
-            ['F#', false],
-            ['G', true],
-            ['G#', false],
-            ['A', true],
-            ['A#', false],
-            ['B', true],
-            ['C', true]
-        ];
+        // 根据当前调式获取对应的音阶
+        const scaleNotes = getScaleNotesForKey(currentKeyScale);
+        
+        // 获取当前调式的第一个音符作为起始音
+        const firstNote = scaleNotes[0];
+        
+        // 计算八度范围：起始音在currentOctave，结束音在currentOctave + 1
+        const startOctave = currentOctave;
+        const endOctave = currentOctave + 1;
+        
+        // 生成完整的钢琴键配置（包含黑白键）
+        // 从起始音开始，生成一个八度的音符
+        const keyPattern = generateKeyPatternForScale(currentKeyScale, startOctave, endOctave);
         
         // 生成钢琴键
         for (let i = 0; i < keyPattern.length; i++) {
-            const [note, isWhite] = keyPattern[i];
-            // 计算八度：前12个键使用currentOctave，最后一个C键使用currentOctave + 1
-            const octave = i < 12 ? currentOctave : currentOctave + 1;
+            const { note, octave, isWhite } = keyPattern[i];
             
+            // 根据音名和八度从keyMapping中获取对应的键信息
+            const keyInfo = getKeyInfoByNoteAndOctave(note, octave);
+            
+            // 创建键元素
             const key = document.createElement('div');
             key.className = `key ${isWhite ? 'white' : 'black'}`;
-            key.textContent = note + octave;
+            
+            // 判断当前键是否是黑键
+            const isBlackKey = !isWhite;
+            
+            // 根据const majorScales来确认哪些键盘音名上方需要加唱名数字
+            let solfegeHtml = '';
+            
+            // 获取当前调式的example数据
+            if (window.majorScales && window.majorScales[currentKeyScale]) {
+                const scaleExample = window.majorScales[currentKeyScale].example;
+                
+                // 遍历example中的每个音符
+                for (let i = 0; i < scaleExample.length; i++) {
+                    const exampleNote = scaleExample[i];
+                    // 提取example中的音符名称（不含八度）
+                    const exampleNoteName = exampleNote.replace(/[0-9]/g, '');
+                    
+                    // 检查当前音符是否与example中的音符是等音
+                    if (isEnharmonic(note, exampleNoteName)) {
+                        // 添加对应的唱名数字，使用内联样式确保清晰可见
+                        const solfegeNumber = i === 7 ? '1' : (i + 1).toString();
+                        
+                        solfegeHtml = `
+                            <div style="
+                                font-size: 1.5rem;
+                                font-weight: normal;
+                                color: ${isBlackKey ? '#68d391' : '#38a169'};
+                                margin-bottom: 5px;
+                                text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+                                z-index: 100;
+                            ">
+                                ${solfegeNumber}
+                            </div>
+                        `;
+                        break;
+                    }
+                }
+            }
+            
+            // 直接在键元素中添加HTML内容
+            if (hideNoteNames) {
+                // 如果勾选了不显示音名，则不显示任何内容
+                key.innerHTML = '';
+            } else {
+                // 否则显示唱名和音名
+                key.innerHTML = `
+                    <div style="
+                        position: absolute;
+                        bottom: 20px;
+                        left: 0;
+                        right: 0;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        z-index: 100;
+                    ">
+                        ${solfegeHtml}
+                        <div style="
+                            font-size: 0.9rem;
+                            font-weight: bold;
+                            color: ${isBlackKey ? 'white' : '#2d3748'};
+                        ">
+                            ${note}${octave}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 设置数据集属性
             key.dataset.note = note;
             key.dataset.octave = octave;
             key.dataset.fullNote = note + octave;
+            
+            // 如果找到了键信息，添加额外的数据集属性
+            if (keyInfo) {
+                key.dataset.midiNumber = keyInfo.midiNumber;
+                key.dataset.frequency = keyInfo.frequency;
+                key.dataset.audioFile = keyInfo.audioFile;
+            }
             
             // 添加琴键点击事件
             key.addEventListener('click', function() {
@@ -519,6 +584,166 @@ function initCMajorScalePractice() {
             
             container.appendChild(key);
         }
+    }
+    
+    // 根据调式生成键盘音符模式
+    function generateKeyPatternForScale(keyScale, startOctave, endOctave) {
+        // 完整的12平均律音符序列（同时包含升号和降号形式）
+        const chromaticScale = [
+            { note: 'C', alt: ['B#'] },
+            { note: 'C#', alt: ['Db'] },
+            { note: 'D', alt: [] },
+            { note: 'D#', alt: ['Eb'] },
+            { note: 'E', alt: ['Fb'] },
+            { note: 'F', alt: ['E#'] },
+            { note: 'F#', alt: ['Gb'] },
+            { note: 'G', alt: [] },
+            { note: 'G#', alt: ['Ab'] },
+            { note: 'A', alt: [] },
+            { note: 'A#', alt: ['Bb'] },
+            { note: 'B', alt: ['Cb'] }
+        ];
+        
+        // 根据当前调式获取对应的音阶
+        const scaleNotes = getScaleNotesForKey(keyScale);
+        
+        // 获取起始音在12平均律中的索引
+        const firstNote = scaleNotes[0];
+        let startIndex = -1;
+        
+        // 查找起始音在chromaticScale中的索引
+        for (let i = 0; i < chromaticScale.length; i++) {
+            if (chromaticScale[i].note === firstNote || chromaticScale[i].alt.includes(firstNote)) {
+                startIndex = i;
+                break;
+            }
+        }
+        
+        // 如果没有找到，使用默认值（C大调）
+        if (startIndex === -1) {
+            startIndex = 0;
+        }
+        
+        // 获取当前调式的example音名，用于确定正确的音名显示
+        const scaleExample = window.majorScales && window.majorScales[keyScale] ? window.majorScales[keyScale].example : [];
+        
+        // 生成一个八度的音符模式
+        const keyPattern = [];
+        let currentOctave = startOctave;
+        
+        for (let i = 0; i <= 12; i++) { // 13个音符（包含起始音和一个八度后的结束音）
+            const noteIndex = (startIndex + i) % 12;
+            const noteInfo = chromaticScale[noteIndex];
+            
+            // 计算八度：当音符是C且不是第一个音符时，八度加1
+            if (i > 0 && noteInfo.note === 'C') {
+                currentOctave = endOctave;
+            }
+            
+            // 选择合适的音符表示形式
+            let note = noteInfo.note;
+            
+            // 尝试从当前调式的example中找到对应的音名
+            if (scaleExample.length > 0) {
+                // 遍历example，查找与当前音符和八度相匹配的音名
+                for (const exampleNote of scaleExample) {
+                    // 提取example中的八度
+                    const exampleOctave = parseInt(exampleNote.replace(/[^0-9]/g, ''));
+                    // 提取example中的音符名称
+                    const exampleNoteName = exampleNote.replace(/[0-9]/g, '');
+                    
+                    // 检查example中的音符是否与当前音符是等音
+                    if (isEnharmonic(exampleNoteName, noteInfo.note) || noteInfo.alt.some(alt => isEnharmonic(exampleNoteName, alt))) {
+                        // 使用example中的音符表示形式
+                        note = exampleNoteName;
+                        break;
+                    }
+                }
+            }
+            
+            // 判断是否是白键
+            const isWhite = !note.includes('#') && !note.includes('b');
+            
+            keyPattern.push({ note, octave: currentOctave, isWhite });
+        }
+        
+        return keyPattern;
+    }
+    
+    // 检查两个音符是否是等音
+    function isEnharmonic(note1, note2) {
+        // 首先检查两个音符是否完全相同
+        if (note1 === note2) {
+            return true;
+        }
+        
+        // 简化的等音映射，只考虑常见的等音关系
+        const enharmonicMap = {
+            'C': ['B#'],
+            'C#': ['Db'],
+            'Db': ['C#'],
+            'D': [],
+            'D#': ['Eb'],
+            'Eb': ['D#'],
+            'E': ['Fb'],
+            'F': ['E#'],
+            'F#': ['Gb'],
+            'Gb': ['F#'],
+            'G': [],
+            'G#': ['Ab'],
+            'Ab': ['G#'],
+            'A': [],
+            'A#': ['Bb'],
+            'Bb': ['A#'],
+            'B': ['Cb'],
+            'Cb': ['B']
+        };
+        
+        // 检查note1是否在note2的等音列表中，或note2是否在note1的等音列表中
+        return (enharmonicMap[note1] && enharmonicMap[note1].includes(note2)) || 
+               (enharmonicMap[note2] && enharmonicMap[note2].includes(note1));
+    }
+    
+    // 根据音符名称和八度获取键信息
+    function getKeyInfoByNoteAndOctave(noteName, octave) {
+        // 尝试使用keymapping.js中提供的工具函数
+        if (window.getKeyByNoteAndOctave) {
+            return window.getKeyByNoteAndOctave(noteName, octave);
+        }
+        
+        // 尝试使用科学记号法查找
+        if (window.getKeyByScientific) {
+            const scientific = `${noteName}${octave}`;
+            return window.getKeyByScientific(scientific);
+        }
+        
+        // 备用方法：直接从keyMapping数组中查找
+        if (window.keyMapping) {
+            // 首先尝试直接匹配
+            let keyInfo = window.keyMapping.find(key => {
+                return key.scientific === `${noteName}${octave}`;
+            });
+            
+            // 如果没有找到，尝试匹配等音
+            if (!keyInfo) {
+                // 构建科学记号法
+                const scientific = `${noteName}${octave}`;
+                
+                // 从scientificToKeyMap中查找
+                if (window.scientificToKeyMap && window.scientificToKeyMap[scientific]) {
+                    return window.scientificToKeyMap[scientific];
+                }
+                
+                // 最后尝试从keyMapping的alternateNames中查找
+                keyInfo = window.keyMapping.find(key => {
+                    return key.alternateNames.includes(scientific);
+                });
+            }
+            
+            return keyInfo;
+        }
+        
+        return null;
     }
     
     // 播放对应调式的音阶
@@ -675,8 +900,12 @@ function initCMajorScalePractice() {
     
     // 根据调式获取对应的音阶音符
     function getScaleNotesForKey(key) {
-        // 大调音阶的音程模式：全全半全全全半
-        // 不同调式的音阶音符
+        // 从keymapping.js中的majorScales获取音阶信息
+        if (window.majorScales && window.majorScales[key]) {
+            return window.majorScales[key].scale;
+        }
+        
+        // 硬编码的备用音阶信息（以防majorScales未加载）
         const keyScales = {
             'C': ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
             'G': ['G', 'A', 'B', 'C', 'D', 'E', 'F#', 'G'],
@@ -685,13 +914,11 @@ function initCMajorScalePractice() {
             'E': ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#', 'E'],
             'B': ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#', 'B'],
             'F#': ['F#', 'G#', 'A#', 'B', 'C#', 'D#', 'E#', 'F#'],
-            'Gb': ['Gb', 'Ab', 'Bb', 'Cb', 'Db', 'Eb', 'F', 'Gb'],
             'F': ['F', 'G', 'A', 'Bb', 'C', 'D', 'E', 'F'],
             'Bb': ['Bb', 'C', 'D', 'Eb', 'F', 'G', 'A', 'Bb'],
             'Eb': ['Eb', 'F', 'G', 'Ab', 'Bb', 'C', 'D', 'Eb'],
             'Ab': ['Ab', 'Bb', 'C', 'Db', 'Eb', 'F', 'G', 'Ab'],
-            'Db': ['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb', 'C', 'Db'],
-            'C#': ['C#', 'D#', 'E#', 'F#', 'G#', 'A#', 'B#', 'C#']
+            'Db': ['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb', 'C', 'Db']
         };
         
         return keyScales[key] || keyScales['C']; // 默认返回C大调音阶

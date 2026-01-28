@@ -2,6 +2,25 @@
 // 基于 maprule.js 和音频映射关系.txt 生成
 // 所有音频文件路径基于 static/audio/piano/
 
+// 重要说明：
+// 1. 等音处理：
+//    - 每个白键：包含一个升号和两个降号的等音（或反之）
+//    - 每个黑键：包含降号和重升/重降等音
+//    - 注意：重升(𝄪)和重降(𝄫)是音乐符号，实际使用时可能需要用"x"和"bb"代替
+
+// 2. 八度边界处理：
+//    - 特别注意B和C之间的等音关系：B# = C，Cb = B
+//    - 例如：B0的等音包含Cb1（跨八度）
+//    - E和F之间同理：E# = F，Fb = E
+
+// 3. 频率计算：
+//    - 基于十二平均律，A4 = 440Hz标准
+//    - 公式：frequency = 440 * 2^((midiNumber - 69) / 12)
+
+// 4. 特殊标记：
+//    - 使用𝄪(U+1D12A)表示重升，𝄫(U+1D12B)表示重降
+//    - 在实际代码中可能需要使用HTML实体或Unicode转义
+
 const keyMapping = [
     // 低音区 (A0 - B1)
     { index: 0, keyType: 'white', noteName: 'A', octave: 0, scientific: 'A0', alternateNames: [], frequency: 27.50, audioFile: 'A_2.mp3', midiNumber: 21, isAccidental: false },
