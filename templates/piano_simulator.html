@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模拟钢琴 - 听音训练</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* 模拟钢琴页面样式 */
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Georgia', 'Times New Roman', serif;
+        }
+        
+        .navbar-custom {
+            background-color: #343a40;
+        }
+        
+        .navbar-brand {
+            color: white;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            margin: 0 0.5rem;
+        }
+        
+        .nav-link:hover {
+            color: white;
+        }
+        
+        .nav-link.active {
+            color: white;
+            font-weight: bold;
+        }
+        
+        .container {
+            max-width: 1400px;
+        }
+        
+        .piano-container {
+            background-color: #2c3e50;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            padding: 2rem;
+            margin: 2rem auto;
+            overflow-x: auto;
+            max-width: 100%;
+        }
+        
+        .piano-keyboard {
+            display: flex;
+            position: relative;
+            padding: 1rem 0;
+            justify-content: center;
+        }
+        
+        .piano-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .piano-header h1 {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .piano-header p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.2rem;
+        }
+        
+        .piano-keyboard {
+            display: flex;
+            position: relative;
+            padding: 1rem 0;
+        }
+        
+        /* 钢琴键样式 */
+        .key {
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 1rem;
+            font-weight: bold;
+            font-family: inherit;
+            transition: all 0.1s ease;
+            border-radius: 0 0 4px 4px;
+        }
+        
+        .key.white {
+            width: 70px;
+            height: 300px;
+            background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%);
+            color: #2d3748;
+            border: 1px solid #e2e8f0;
+            margin-right: 4px;
+            z-index: 1;
+        }
+        
+        .key.black {
+            width: 45px;
+            height: 180px;
+            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+            color: white;
+            margin: 0 -22.5px;
+            z-index: 2;
+        }
+        
+        .key:hover {
+            transform: translateY(-2px);
+        }
+        
+        .key:active {
+            transform: translateY(0);
+        }
+        
+        .key.white:active {
+            background: linear-gradient(180deg, #ebf8ff 0%, #bee3f8 100%);
+        }
+        
+        .key.black:active {
+            background: linear-gradient(180deg, #4299e1 0%, #3182ce 100%);
+        }
+        
+        /* 音名显示样式 */
+        .note-name {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .enharmonic-name {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+        
+        /* 钢琴信息区域 */
+        .piano-info {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+        
+        .piano-info h2 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+        }
+        
+        .piano-info p {
+            color: #4a5568;
+            margin-bottom: 1rem;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1400px) {
+            .key.white {
+                width: 65px;
+                height: 280px;
+                margin-right: 3px;
+            }
+            
+            .key.black {
+                width: 42px;
+                height: 170px;
+                margin: 0 -21px;
+            }
+        }
+        
+        @media (max-width: 1200px) {
+            .key.white {
+                width: 60px;
+                height: 250px;
+                margin-right: 3px;
+            }
+            
+            .key.black {
+                width: 38px;
+                height: 150px;
+                margin: 0 -19px;
+            }
+            
+            .note-name {
+                font-size: 0.8rem;
+            }
+            
+            .enharmonic-name {
+                font-size: 0.6rem;
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .key.white {
+                width: 55px;
+                height: 230px;
+                margin-right: 2px;
+            }
+            
+            .key.black {
+                width: 35px;
+                height: 140px;
+                margin: 0 -17.5px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .key.white {
+                width: 45px;
+                height: 200px;
+                margin-right: 2px;
+            }
+            
+            .key.black {
+                width: 30px;
+                height: 120px;
+                margin: 0 -15px;
+            }
+            
+            .note-name {
+                font-size: 0.7rem;
+            }
+            
+            .enharmonic-name {
+                font-size: 0.5rem;
+            }
+            
+            .piano-header h1 {
+                font-size: 2rem;
+            }
+            
+            .piano-header p {
+                font-size: 1rem;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .key.white {
+                width: 40px;
+                height: 180px;
+                margin-right: 1px;
+            }
+            
+            .key.black {
+                width: 25px;
+                height: 110px;
+                margin: 0 -12.5px;
+            }
+            
+            .note-name {
+                font-size: 0.6rem;
+            }
+            
+            .enharmonic-name {
+                font-size: 0.4rem;
+            }
+            
+            .piano-header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container navbar-container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">听音训练</a>
+            <div class="navbar-nav mx-auto">
+                <a class="nav-link" href="{{ url_for('c_major_scale') }}">C大调自然音阶练习</a>
+                <a class="nav-link" href="{{ url_for('natural_scale_training') }}">自然音阶训练</a>
+                <a class="nav-link" href="{{ url_for('free_training') }}">自由训练</a>
+                <a class="nav-link active" href="{{ url_for('piano_simulator') }}">模拟钢琴</a>
+            </div>
+            <!-- 导航栏照片来源 -->
+            <div class="photo-credit navbar-photo-credit">@Photo by weston m on Unsplash</div>
+        </div>
+    </nav>
+
+    <!-- 页面内容 -->
+    <main>
+        <div class="container">
+            <!-- 钢琴容器 -->
+            <div class="piano-container">
+                <div class="piano-header">
+                    <h1>模拟钢琴</h1>
+                    <p>完整的88键钢琴键盘，每个琴键显示完整的音名</p>
+                </div>
+                
+                <div class="piano-keyboard" id="piano-keyboard">
+                    <!-- 钢琴键盘将通过JavaScript生成 -->
+                </div>
+            </div>
+            
+            <!-- 钢琴信息 -->
+            <div class="piano-info">
+                <h2>关于钢琴键盘</h2>
+                <p>标准钢琴有88个键，从A0到C8。每个键都有一个基本音名，同时也有等音（enharmonic）名称。例如，C4键同时也是#B3，因为它们在钢琴上是同一个键，只是记谱方式不同。</p>
+                <p>在这个模拟钢琴中，每个琴键都显示了其基本音名和等音名称，帮助你理解音乐中的音程关系和等音概念。</p>
+                <p>你可以点击任意琴键来听到对应的音符。</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部栏 -->
+    <footer class="footer">
+        <div class="container text-center">
+            <p>Copyright © 2026-2046 听音训练 fetraining.com All Rights Reserved</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/keymapping.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/audio.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        // 模拟钢琴页面逻辑
+        document.addEventListener('DOMContentLoaded', function() {
+            initPianoSimulator();
+        });
+        
+        // 初始化模拟钢琴
+        function initPianoSimulator() {
+            const pianoKeyboard = document.getElementById('piano-keyboard');
+            if (!pianoKeyboard) return;
+            
+            // 生成88键钢琴键盘
+            generateFullPianoKeyboard(pianoKeyboard);
+        }
+        
+        // 生成完整的88键钢琴键盘
+        function generateFullPianoKeyboard(container) {
+            container.innerHTML = '';
+            
+            // 钢琴键配置：从A0到C8，共88个键
+            // 音名顺序：A, A#, B, C, C#, D, D#, E, F, F#, G, G#
+            const noteNames = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+            
+            // 起始八度和键数
+            let currentOctave = 0;
+            let currentNoteIndex = 0; // 从A开始
+            let keyCount = 0;
+            
+            // 生成88个键
+            while (keyCount < 88) {
+                const note = noteNames[currentNoteIndex];
+                const isBlack = note.includes('#');
+                
+                // 创建琴键元素
+                const key = document.createElement('div');
+                key.className = `key ${isBlack ? 'black' : 'white'}`;
+                key.dataset.note = note;
+                key.dataset.octave = currentOctave;
+                
+                // 生成完整的音名（用于显示）
+                const fullNote = note + currentOctave;
+                
+                // 获取等音名
+                const enharmonicName = getEnharmonicName(note, currentOctave);
+                
+                // 添加音名显示
+                const noteNameElement = document.createElement('div');
+                noteNameElement.className = 'note-name';
+                noteNameElement.textContent = fullNote;
+                
+                const enharmonicElement = document.createElement('div');
+                enharmonicElement.className = 'enharmonic-name';
+                enharmonicElement.textContent = enharmonicName;
+                
+                key.appendChild(noteNameElement);
+                key.appendChild(enharmonicElement);
+                
+                // 添加点击事件
+                key.addEventListener('click', function() {
+                    const note = this.dataset.note;
+                    const octave = parseInt(this.dataset.octave);
+                    // 直接使用项目内的音源映射
+                    audioSystem.playNote(note, octave, 1.0);
+                });
+                
+                // 添加到容器
+                container.appendChild(key);
+                
+                // 增加键数
+                keyCount++;
+                
+                // 更新音名索引
+                currentNoteIndex++;
+                if (currentNoteIndex >= noteNames.length) {
+                    currentNoteIndex = 0;
+                    currentOctave++;
+                }
+            }
+        }
+        
+        // 获取等音名
+        function getEnharmonicName(note, octave) {
+            // 等音映射
+            const enharmonicMap = {
+                'C#': { name: 'Db', octaveAdjust: 0 },
+                'D#': { name: 'Eb', octaveAdjust: 0 },
+                'F#': { name: 'Gb', octaveAdjust: 0 },
+                'G#': { name: 'Ab', octaveAdjust: 0 },
+                'A#': { name: 'Bb', octaveAdjust: 0 },
+                'B': { name: 'Cb', octaveAdjust: 1 },
+                'C': { name: 'B#', octaveAdjust: -1 }
+            };
+            
+            if (enharmonicMap[note]) {
+                const { name, octaveAdjust } = enharmonicMap[note];
+                return name + (octave + octaveAdjust);
+            }
+            
+            return '';
+        }
+    </script>
+</body>
+</html>

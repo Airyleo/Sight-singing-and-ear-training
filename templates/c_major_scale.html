@@ -502,6 +502,129 @@
                 margin: 0 -18px;
             }
         }
+        
+        /* 自然大调音阶选项 */
+        .major-scale-options {
+            position: absolute;
+            top: 50%;
+            left: 11rem;
+            transform: translateY(-50%);
+            width: 100px;
+            z-index: 10;
+        }
+        
+        .major-scale-title {
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-style: italic;
+        }
+        
+        .major-scale-columns {
+            display: flex;
+            gap: 0;
+        }
+        
+        .major-scale-column {
+            flex: 1;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .major-scale-column .form-check {
+            margin-bottom: 0.5rem;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            height: 18px;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .major-scale-column .form-check-label {
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            font-size: 0.8rem;
+            margin-left: 0.5rem;
+            margin-right: 0;
+            margin-top: 0;
+            margin-bottom: 0;
+            line-height: 18px;
+            height: 18px;
+            font-style: italic;
+        }
+        
+        .major-scale-column .form-check-input {
+            transform: none;
+            accent-color: white;
+            margin: 0;
+            vertical-align: middle;
+            height: 16px;
+            width: 16px;
+        }
+        
+        /* 钢琴设置选项 */
+        .piano-options {
+            position: absolute;
+            top: 3rem;
+            right: 10rem;
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+            z-index: 10;
+            text-align: left;
+        }
+        
+        /* 钢琴设置选项文字颜色 */
+        .piano-options label {
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .piano-options .form-check-label {
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        /* 钢琴键盘容器 */
+        .piano-container {
+            /* 使用背景图片，用户可将图片命名为piano_bg.jpg放入static/images文件夹 */
+            background-image: url('{{ url_for('static', filename='images/piano_bg.jpg') }}');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            /* 移除边框，增加透明度效果 */
+            border: none;
+            /* 确保容器本身透明，不影响背景图片 */
+            background-color: transparent;
+            /* 相对定位，为照片署名提供定位基准 */
+            position: relative;
+        }
+        
+        /* 钢琴键盘 */
+        .piano-keyboard {
+            display: flex;
+            justify-content: center;
+            position: relative;
+            /* 移除深色背景，使钢琴键盘透明，显示容器背景图片 */
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            margin: 0;
+            border: none;
+        }
     </style>
 </head>
 <body>
@@ -579,6 +702,65 @@
                 <!-- 钢琴背景图片署名 -->
                 <div class="piano-photo-credit">@Photo by Keith Misner on Unsplash</div>
                 
+                <!-- 自然大调音阶选项 -->
+                <div class="major-scale-options">
+                    <h4 class="major-scale-title">自然大调</h4>
+                    <div class="major-scale-columns">
+                        <div class="major-scale-column">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-c" value="C" checked>
+                                <label class="form-check-label" for="scale-c">C</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-g" value="G">
+                                <label class="form-check-label" for="scale-g">G</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-d" value="D">
+                                <label class="form-check-label" for="scale-d">D</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-a" value="A">
+                                <label class="form-check-label" for="scale-a">A</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-e" value="E">
+                                <label class="form-check-label" for="scale-e">E</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-b" value="B">
+                                <label class="form-check-label" for="scale-b">B</label>
+                            </div>
+                        </div>
+                        <div class="major-scale-column">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-fs" value="F#">
+                                <label class="form-check-label" for="scale-fs">F#</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-f" value="F">
+                                <label class="form-check-label" for="scale-f">F</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-bb" value="Bb">
+                                <label class="form-check-label" for="scale-bb">Bb</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-eb" value="Eb">
+                                <label class="form-check-label" for="scale-eb">Eb</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-ab" value="Ab">
+                                <label class="form-check-label" for="scale-ab">Ab</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="major-scale" id="scale-db" value="Db">
+                                <label class="form-check-label" for="scale-db">Db</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
                 <!-- 钢琴设置选项 -->
                 <div class="piano-options">
                     <div class="form-check">
@@ -648,6 +830,7 @@
 
     <!-- JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/keymapping.js') }}"></script>
     <script src="{{ url_for('static', filename='js/audio.js') }}"></script>
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
     <script>

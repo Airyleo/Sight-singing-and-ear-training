@@ -22,7 +22,6 @@ class AudioSystem {
         // 音频采样配置
         this.useSamples = true; // 默认使用采样声音
         this.sampleBaseUrl = '/static/audio/piano/'; // 采样文件基础路径
-        this.sampleFiles = {}; // 采样文件缓存
         this.sampleCache = {}; // 解码后的音频缓冲区缓存
         
         // 音频效果节点
@@ -36,8 +35,6 @@ class AudioSystem {
         this.initAudioContext();
         // 初始化音频效果
         this.initAudioEffects();
-        // 初始化采样系统
-        this.initSampleSystem();
         // 预加载常用音符的采样文件
         this.preloadCommonSamples();
     }
@@ -87,150 +84,6 @@ class AudioSystem {
             // 重新初始化音频效果
             this.initAudioEffects();
         }
-    }
-    
-    // 初始化采样系统
-    initSampleSystem() {
-        // 采样文件映射（根据README中的命名规则和用户反馈调整）
-        this.sampleFiles = {
-            // 低音区 (A0 - B1) - 对应A_2到B_1文件
-            'A0': 'A_2.mp3',
-            'B0': 'B_2.mp3',
-            'C1': 'C_1.mp3',
-            'C#1': 'C_1s.mp3',
-            'Db1': 'C_1s.mp3',
-            'D1': 'D_1.mp3',
-            'D#1': 'D_1s.mp3',
-            'Eb1': 'D_1s.mp3',
-            'E1': 'E_1.mp3',
-            'F1': 'F_1.mp3',
-            'F#1': 'F_1s.mp3',
-            'Gb1': 'F_1s.mp3',
-            'G1': 'G_1.mp3',
-            'G#1': 'G_1s.mp3',
-            'Ab1': 'G_1s.mp3',
-            'A1': 'A_1.mp3',
-            'A#1': 'A_1s.mp3',
-            'Bb1': 'A_1s.mp3',
-            'B1': 'B_1.mp3',
-            
-            // 低音区 (C2 - B2) - 对应C到B文件
-            'C2': 'C.mp3',
-            'C#2': 'Cs.mp3',
-            'Db2': 'Cs.mp3',
-            'D2': 'D.mp3',
-            'D#2': 'Ds.mp3',
-            'Eb2': 'Ds.mp3',
-            'E2': 'E.mp3',
-            'F2': 'F.mp3',
-            'F#2': 'Fs.mp3',
-            'Gb2': 'Fs.mp3',
-            'G2': 'G.mp3',
-            'G#2': 'Gs.mp3',
-            'Ab2': 'Gs.mp3',
-            'A2': 'A.mp3',
-            'A#2': 'As.mp3',
-            'Bb2': 'As.mp3',
-            'B2': 'B.mp3',
-            
-            // 中音区 (C3 - B3) - 对应aa到bb文件
-            'C3': 'cc.mp3',
-            'C#3': 'ccs.mp3',
-            'Db3': 'ccs.mp3',
-            'D3': 'dd.mp3',
-            'D#3': 'dds.mp3',
-            'Eb3': 'dds.mp3',
-            'E3': 'ee.mp3',
-            'F3': 'ff.mp3',
-            'F#3': 'ffs.mp3',
-            'Gb3': 'ffs.mp3',
-            'G3': 'gg.mp3',
-            'G#3': 'ggs.mp3',
-            'Ab3': 'ggs.mp3',
-            'A3': 'aa.mp3',
-            'A#3': 'aas.mp3',
-            'Bb3': 'aas.mp3',
-            'B3': 'bb.mp3',
-            
-            // 高音区 (C4 - B4) - 对应c1到b1文件
-            'C4': 'c1.mp3',
-            'C#4': 'c1s.mp3',
-            'Db4': 'c1s.mp3',
-            'D4': 'd1.mp3',
-            'D#4': 'd1s.mp3',
-            'Eb4': 'd1s.mp3',
-            'E4': 'e1.mp3',
-            'F4': 'f1.mp3',
-            'F#4': 'f1s.mp3',
-            'Gb4': 'f1s.mp3',
-            'G4': 'g1.mp3',
-            'G#4': 'g1s.mp3',
-            'Ab4': 'g1s.mp3',
-            'A4': 'a1.mp3',
-            'A#4': 'a1s.mp3',
-            'Bb4': 'a1s.mp3',
-            'B4': 'b1.mp3',
-            
-            // 超高音区 (C5 - B5) - 对应c2到b2文件（保持不变）
-            'C5': 'c2.mp3',
-            'C#5': 'c2s.mp3',
-            'Db5': 'c2s.mp3',
-            'D5': 'd2.mp3',
-            'D#5': 'd2s.mp3',
-            'Eb5': 'd2s.mp3',
-            'E5': 'e2.mp3',
-            'F5': 'f2.mp3',
-            'F#5': 'f2s.mp3',
-            'Gb5': 'f2s.mp3',
-            'G5': 'g2.mp3',
-            'G#5': 'g2s.mp3',
-            'Ab5': 'g2s.mp3',
-            'A5': 'a2.mp3',
-            'A#5': 'a2s.mp3',
-            'Bb5': 'a2s.mp3',
-            'B5': 'b2.mp3',
-            
-            // 超高音区 (C6 - B6) - 对应c3到b3文件（保持不变）
-            'C6': 'c3.mp3',
-            'C#6': 'c3s.mp3',
-            'Db6': 'c3s.mp3',
-            'D6': 'd3.mp3',
-            'D#6': 'd3s.mp3',
-            'Eb6': 'd3s.mp3',
-            'E6': 'e3.mp3',
-            'F6': 'f3.mp3',
-            'F#6': 'f3s.mp3',
-            'Gb6': 'f3s.mp3',
-            'G6': 'g3.mp3',
-            'G#6': 'g3s.mp3',
-            'Ab6': 'g3s.mp3',
-            'A6': 'a3.mp3',
-            'A#6': 'a3s.mp3',
-            'Bb6': 'a3s.mp3',
-            'B6': 'b3.mp3',
-            
-            // 超高音区 (C7 - B7) - 对应c4到b4文件（保持不变）
-            'C7': 'c4.mp3',
-            'C#7': 'c4s.mp3',
-            'Db7': 'c4s.mp3',
-            'D7': 'd4.mp3',
-            'D#7': 'd4s.mp3',
-            'Eb7': 'd4s.mp3',
-            'E7': 'e4.mp3',
-            'F7': 'f4.mp3',
-            'F#7': 'f4s.mp3',
-            'Gb7': 'f4s.mp3',
-            'G7': 'g4.mp3',
-            'G#7': 'g4s.mp3',
-            'Ab7': 'g4s.mp3',
-            'A7': 'a4.mp3',
-            'A#7': 'a4s.mp3',
-            'Bb7': 'a4s.mp3',
-            'B7': 'b4.mp3',
-            
-            // 最高音 (C8) - 对应c5文件（保持不变）
-            'C8': 'c5.mp3'
-        };
     }
     
     // 播放指定频率的音符（合成声音）
@@ -290,30 +143,73 @@ class AudioSystem {
     playNote(note, octave = 4, duration = 1.0) {
         const fullNote = `${note}${octave}`;
         
-        // 如果使用采样且采样文件存在，尝试使用采样播放
-        if (this.useSamples && this.sampleFiles[fullNote]) {
-            this.playSample(fullNote, duration);
-        } else {
-            // 否则使用合成声音
-            let frequency = this.noteFrequencies[note];
-            if (!frequency) return;
+        // 如果使用采样且从keyMapping中找到音频文件，尝试使用采样播放
+        if (this.useSamples) {
+            let audioFile = null;
             
-            // 根据八度调整频率
-            frequency *= Math.pow(2, octave - 4);
-            this.playFrequency(frequency, duration);
+            // 优先使用直接查找函数
+            if (window.getAudioFileByNoteAndOctaveDirect) {
+                audioFile = window.getAudioFileByNoteAndOctaveDirect(note, octave);
+                console.log('Trying direct lookup for:', note, octave, 'audioFile:', audioFile);
+            }
+            
+            // 如果直接查找失败，尝试使用原有的查找函数
+            if (!audioFile && window.getAudioFileByNoteAndOctave) {
+                audioFile = window.getAudioFileByNoteAndOctave(note, octave);
+                console.log('Trying normal lookup for:', note, octave, 'audioFile:', audioFile);
+            }
+            
+            if (audioFile) {
+                this.playSample(fullNote, duration, audioFile);
+                return;
+            }
         }
+        
+        // 否则使用合成声音
+        let frequency = this.noteFrequencies[note];
+        if (!frequency) return;
+        
+        // 根据八度调整频率
+        frequency *= Math.pow(2, octave - 4);
+        this.playFrequency(frequency, duration);
     }
     
     // 播放采样文件
-    async playSample(fullNote, duration = 1.0) {
+    async playSample(fullNote, duration = 1.0, audioFile = null) {
         this.initAudioContext();
         
         try {
             // 检查缓存中是否已有解码的音频缓冲区
             if (!this.sampleCache[fullNote]) {
+                // 如果没有提供audioFile，尝试从keyMapping中获取
+                if (!audioFile) {
+                    // 更可靠的方式提取音符名称和八度
+                    const octaveMatch = fullNote.match(/\d+$/);
+                    if (octaveMatch) {
+                        const octave = parseInt(octaveMatch[0]);
+                        const note = fullNote.slice(0, -octave.toString().length);
+                        
+                        // 优先使用直接查找函数
+                        if (window.getAudioFileByNoteAndOctaveDirect) {
+                            audioFile = window.getAudioFileByNoteAndOctaveDirect(note, octave);
+                            console.log('Trying direct lookup for:', note, octave, 'audioFile:', audioFile);
+                        }
+                        
+                        // 如果直接查找失败，尝试使用原有的查找函数
+                        if (!audioFile && window.getAudioFileByNoteAndOctave) {
+                            audioFile = window.getAudioFileByNoteAndOctave(note, octave);
+                            console.log('Trying normal lookup for:', note, octave, 'audioFile:', audioFile);
+                        }
+                    }
+                }
+                
+                if (!audioFile) {
+                    throw new Error(`Audio file not found for note: ${fullNote}`);
+                }
+                
                 // 加载并解码音频文件
-                console.log('Loading sample for:', fullNote, 'from:', this.sampleBaseUrl + this.sampleFiles[fullNote]);
-                const response = await fetch(this.sampleBaseUrl + this.sampleFiles[fullNote]);
+                console.log('Loading sample for:', fullNote, 'from:', this.sampleBaseUrl + audioFile);
+                const response = await fetch(this.sampleBaseUrl + audioFile);
                 
                 if (!response.ok) {
                     throw new Error(`Failed to load sample: ${response.status} ${response.statusText}`);
@@ -360,9 +256,12 @@ class AudioSystem {
         } catch (error) {
             console.error('Error playing sample:', error, 'for note:', fullNote);
             // 播放失败时回退到合成声音
-            const note = fullNote.slice(0, -1);
-            const octave = parseInt(fullNote.slice(-1));
-            this.playNote(note, octave, duration);
+            const octaveMatch = fullNote.match(/\d+$/);
+            if (octaveMatch) {
+                const octave = parseInt(octaveMatch[0]);
+                const note = fullNote.slice(0, -octave.toString().length);
+                this.playNote(note, octave, duration);
+            }
         }
     }
     
@@ -382,10 +281,32 @@ class AudioSystem {
         const commonNotes = ['C2', 'D2', 'E2', 'F2', 'G2', 'A2', 'B2', 'C3', 'D3', 'E3', 'F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'C6', 'C7'];
         
         commonNotes.forEach(note => {
-            if (this.sampleFiles[note]) {
+            // 尝试从keyMapping中获取音频文件路径
+            let audioFile = null;
+            
+            // 更可靠的方式提取音符名称和八度
+            const octaveMatch = note.match(/\d+$/);
+            if (octaveMatch) {
+                const octave = parseInt(octaveMatch[0]);
+                const noteName = note.slice(0, -octave.toString().length);
+                
+                // 优先使用直接查找函数
+                if (window.getAudioFileByNoteAndOctaveDirect) {
+                    audioFile = window.getAudioFileByNoteAndOctaveDirect(noteName, octave);
+                    console.log('Trying direct lookup for:', noteName, octave, 'audioFile:', audioFile);
+                }
+                
+                // 如果直接查找失败，尝试使用原有的查找函数
+                if (!audioFile && window.getAudioFileByNoteAndOctave) {
+                    audioFile = window.getAudioFileByNoteAndOctave(noteName, octave);
+                    console.log('Trying normal lookup for:', noteName, octave, 'audioFile:', audioFile);
+                }
+            }
+            
+            if (audioFile) {
                 // 尝试预加载采样文件
-                console.log('Preloading sample for:', note, 'from:', this.sampleBaseUrl + this.sampleFiles[note]);
-                fetch(this.sampleBaseUrl + this.sampleFiles[note])
+                console.log('Preloading sample for:', note, 'from:', this.sampleBaseUrl + audioFile);
+                fetch(this.sampleBaseUrl + audioFile)
                     .then(response => response.arrayBuffer())
                     .then(arrayBuffer => this.audioContext.decodeAudioData(arrayBuffer))
                     .then(audioBuffer => {
