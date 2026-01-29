@@ -312,11 +312,21 @@ function initCMajorScalePractice() {
                     includeBlackKeysCheckbox.disabled = true;
                     includeBlackKeys = true;
                 }
+                
+                // 困难模式时，自然大调选项也不可选
+                keyScaleRadios.forEach(radio => {
+                    radio.disabled = true;
+                });
             } else {
                 // 其他难度时，启用包含黑键复选框
                 if (includeBlackKeysCheckbox) {
                     includeBlackKeysCheckbox.disabled = false;
                 }
+                
+                // 其他难度时，启用自然大调选项
+                keyScaleRadios.forEach(radio => {
+                    radio.disabled = false;
+                });
             }
             
             // 进阶和困难模式时，音组选择不可选
@@ -1033,8 +1043,50 @@ function initCMajorScalePractice() {
             // 停顿指定时间后继续
             timer = setTimeout(() => {
                 if (isPlaying) {
-                    // 当难度为进阶或困难时，随机选择其他音组
-                        if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+                    // 当难度为进阶或困难时
+                    if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+                        if (currentDifficulty === 'hard') {
+                            // 困难模式时，随机选择切换自然大调或音组
+                            const shouldChangeKey = Math.random() > 0.5;
+                            
+                            if (shouldChangeKey) {
+                                // 随机切换自然大调
+                                const availableKeys = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'F', 'Bb', 'Eb', 'Ab', 'Db'];
+                                // 过滤掉当前调式，得到可选择的调式
+                                const availableOtherKeys = availableKeys.filter(key => key !== currentKeyScale);
+                                // 随机选择一个调式
+                                if (availableOtherKeys.length > 0) {
+                                    const randomIndex = Math.floor(Math.random() * availableOtherKeys.length);
+                                    currentKeyScale = availableOtherKeys[randomIndex];
+                                    // 更新对应的调式选择框
+                                    const keyRadio = document.getElementById(`scale-${currentKeyScale.toLowerCase()}`);
+                                    if (keyRadio) {
+                                        keyRadio.checked = true;
+                                    }
+                                    // 重新生成对应调式的钢琴键盘
+                                    updatePianoForKeyScale();
+                                }
+                            } else {
+                                // 随机选择其他音组
+                                // 定义可选的音组范围，排除C7组
+                                const availableOctaves = [2, 3, 4, 5, 6];
+                                // 过滤掉当前音组，得到可选择的音组
+                                const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
+                                // 随机选择一个音组
+                                if (availableOtherOctaves.length > 0) {
+                                    const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
+                                    currentOctave = availableOtherOctaves[randomIndex];
+                                    // 更新对应的音组选择框
+                                    const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
+                                    if (octaveRadio) {
+                                        octaveRadio.checked = true;
+                                    }
+                                    // 重新生成钢琴键盘以适应新的音组
+                                    generateCMajorKeyboard(pianoKeyboard);
+                                }
+                            }
+                        } else {
+                            // 进阶模式时，只随机选择其他音组
                             // 定义可选的音组范围，排除C7组
                             const availableOctaves = [2, 3, 4, 5, 6];
                             // 过滤掉当前音组，得到可选择的音组
@@ -1052,6 +1104,7 @@ function initCMajorScalePractice() {
                                 generateCMajorKeyboard(pianoKeyboard);
                             }
                         }
+                    }
                     playCMajorScale();
                 }
             }, currentPause * 1000);
@@ -1241,23 +1294,66 @@ function initCMajorScalePractice() {
             // 继续下一组
             setTimeout(() => {
                 if (isPlaying) {
-                    // 当难度为进阶或困难时，随机选择其他音组
+                    // 当难度为进阶或困难时
                     if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
-                        // 定义可选的音组范围，排除C7组
-                        const availableOctaves = [2, 3, 4, 5, 6];
-                        // 过滤掉当前音组，得到可选择的音组
-                        const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
-                        // 随机选择一个音组
-                        if (availableOtherOctaves.length > 0) {
-                            const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
-                            currentOctave = availableOtherOctaves[randomIndex];
-                            // 更新对应的音组选择框
-                            const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
-                            if (octaveRadio) {
-                                octaveRadio.checked = true;
+                        if (currentDifficulty === 'hard') {
+                            // 困难模式时，随机选择切换自然大调或音组
+                            const shouldChangeKey = Math.random() > 0.5;
+                            
+                            if (shouldChangeKey) {
+                                // 随机切换自然大调
+                                const availableKeys = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'F', 'Bb', 'Eb', 'Ab', 'Db'];
+                                // 过滤掉当前调式，得到可选择的调式
+                                const availableOtherKeys = availableKeys.filter(key => key !== currentKeyScale);
+                                // 随机选择一个调式
+                                if (availableOtherKeys.length > 0) {
+                                    const randomIndex = Math.floor(Math.random() * availableOtherKeys.length);
+                                    currentKeyScale = availableOtherKeys[randomIndex];
+                                    // 更新对应的调式选择框
+                                    const keyRadio = document.getElementById(`scale-${currentKeyScale.toLowerCase()}`);
+                                    if (keyRadio) {
+                                        keyRadio.checked = true;
+                                    }
+                                    // 重新生成对应调式的钢琴键盘
+                                    updatePianoForKeyScale();
+                                }
+                            } else {
+                                // 随机选择其他音组
+                                // 定义可选的音组范围，排除C7组
+                                const availableOctaves = [2, 3, 4, 5, 6];
+                                // 过滤掉当前音组，得到可选择的音组
+                                const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
+                                // 随机选择一个音组
+                                if (availableOtherOctaves.length > 0) {
+                                    const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
+                                    currentOctave = availableOtherOctaves[randomIndex];
+                                    // 更新对应的音组选择框
+                                    const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
+                                    if (octaveRadio) {
+                                        octaveRadio.checked = true;
+                                    }
+                                    // 重新生成钢琴键盘以适应新的音组
+                                    generateCMajorKeyboard(pianoKeyboard);
+                                }
                             }
-                            // 重新生成钢琴键盘以适应新的音组
-                            generateCMajorKeyboard(pianoKeyboard);
+                        } else {
+                            // 进阶模式时，只随机选择其他音组
+                            // 定义可选的音组范围，排除C7组
+                            const availableOctaves = [2, 3, 4, 5, 6];
+                            // 过滤掉当前音组，得到可选择的音组
+                            const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
+                            // 随机选择一个音组
+                            if (availableOtherOctaves.length > 0) {
+                                const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
+                                currentOctave = availableOtherOctaves[randomIndex];
+                                // 更新对应的音组选择框
+                                const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
+                                if (octaveRadio) {
+                                    octaveRadio.checked = true;
+                                }
+                                // 重新生成钢琴键盘以适应新的音组
+                                generateCMajorKeyboard(pianoKeyboard);
+                            }
                         }
                     }
                     playCMajorScale();
