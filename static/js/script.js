@@ -383,21 +383,15 @@ function initCMajorScalePractice() {
         });
     });
     
-    // 难度选择事件（更新调式选择的可用性）
-    if (difficultySelect) {
-        difficultySelect.addEventListener('change', function() {
-            currentDifficulty = this.value;
-            
-            // 更新调式选择的可用性
-            updateKeyScaleAvailability();
-        });
-    }
-    
     // 更新调式选择的可用性
     function updateKeyScaleAvailability() {
+        // 根据当前难度更新调式选择的可用性
         keyScaleRadios.forEach(radio => {
-            // 所有难度下都启用所有调式选择
-            radio.disabled = false;
+            if (currentDifficulty === 'hard') {
+                radio.disabled = true;
+            } else {
+                radio.disabled = false;
+            }
         });
         
         // 重新生成钢琴键盘以适应新的调式
@@ -1059,7 +1053,22 @@ function initCMajorScalePractice() {
                                     const randomIndex = Math.floor(Math.random() * availableOtherKeys.length);
                                     currentKeyScale = availableOtherKeys[randomIndex];
                                     // 更新对应的调式选择框
-                                    const keyRadio = document.getElementById(`scale-${currentKeyScale.toLowerCase()}`);
+                                    // 映射调式名称到正确的ID
+                                    const keyIdMap = {
+                                        'C': 'scale-c',
+                                        'G': 'scale-g',
+                                        'D': 'scale-d',
+                                        'A': 'scale-a',
+                                        'E': 'scale-e',
+                                        'B': 'scale-b',
+                                        'F#': 'scale-fs',
+                                        'F': 'scale-f',
+                                        'Bb': 'scale-bb',
+                                        'Eb': 'scale-eb',
+                                        'Ab': 'scale-ab',
+                                        'Db': 'scale-db'
+                                    };
+                                    const keyRadio = document.getElementById(keyIdMap[currentKeyScale]);
                                     if (keyRadio) {
                                         keyRadio.checked = true;
                                     }
@@ -1310,7 +1319,22 @@ function initCMajorScalePractice() {
                                     const randomIndex = Math.floor(Math.random() * availableOtherKeys.length);
                                     currentKeyScale = availableOtherKeys[randomIndex];
                                     // 更新对应的调式选择框
-                                    const keyRadio = document.getElementById(`scale-${currentKeyScale.toLowerCase()}`);
+                                    // 映射调式名称到正确的ID
+                                    const keyIdMap = {
+                                        'C': 'scale-c',
+                                        'G': 'scale-g',
+                                        'D': 'scale-d',
+                                        'A': 'scale-a',
+                                        'E': 'scale-e',
+                                        'B': 'scale-b',
+                                        'F#': 'scale-fs',
+                                        'F': 'scale-f',
+                                        'Bb': 'scale-bb',
+                                        'Eb': 'scale-eb',
+                                        'Ab': 'scale-ab',
+                                        'Db': 'scale-db'
+                                    };
+                                    const keyRadio = document.getElementById(keyIdMap[currentKeyScale]);
                                     if (keyRadio) {
                                         keyRadio.checked = true;
                                     }
