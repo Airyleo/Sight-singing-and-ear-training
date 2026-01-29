@@ -938,10 +938,52 @@ function initCMajorScalePractice() {
         
         let randomNote, randomOctave;
         
-        // 从当前调式的音阶中选择随机音，确保在当前调式范围内
-        const randomIndex = Math.floor(Math.random() * scaleNotes.length);
-        randomNote = scaleNotes[randomIndex];
-        randomOctave = octaves[randomIndex];
+        if (includeBlackKeys) {
+            // 包含所有键时，从当前调式八度范围内的完整12平均律音阶中选择随机音
+            
+            // 获取当前调式的起始音和八度范围
+            const firstNote = scaleNotes[0];
+            const startOctave = currentOctave;
+            const endOctave = currentOctave + 1;
+            
+            // 生成当前调式八度范围内的所有12平均律音符
+            const chromaticScale = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+            const chromaticScaleWithFlats = {
+                'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'D#': 3, 'Eb': 3, 
+                'E': 4, 'F': 5, 'F#': 6, 'Gb': 6, 'G': 7, 'G#': 8, 
+                'Ab': 8, 'A': 9, 'A#': 10, 'Bb': 10, 'B': 11
+            };
+            
+            // 计算起始音在12平均律中的索引（支持升降号）
+            const firstNoteIndex = chromaticScaleWithFlats[firstNote] || 0;
+            
+            // 生成当前八度范围内的所有音符（包含黑键）
+            // 例如：F#大调C4组应该从F#4开始，到F#5结束
+            const allNotesInOctave = [];
+            const allOctavesInRange = [];
+            
+            for (let i = 0; i < 12; i++) {
+                const noteIndex = (firstNoteIndex + i) % 12;
+                const note = chromaticScale[noteIndex];
+                // 计算八度：基于起始音的位置
+                // 对于F#大调，起始音是F#，索引为6
+                // 当i从0到11时，noteIndex从6到5
+                // 当noteIndex >= firstNoteIndex时，在当前八度；否则在下一个八度
+                const octave = noteIndex >= firstNoteIndex ? startOctave : endOctave;
+                allNotesInOctave.push(note);
+                allOctavesInRange.push(octave);
+            }
+            
+            // 从当前八度范围内的所有音符中选择随机音
+            const randomIndex = Math.floor(Math.random() * allNotesInOctave.length);
+            randomNote = allNotesInOctave[randomIndex];
+            randomOctave = allOctavesInRange[randomIndex];
+        } else {
+            // 不包含所有键时，从当前调式的音阶中选择随机音
+            const randomIndex = Math.floor(Math.random() * scaleNotes.length);
+            randomNote = scaleNotes[randomIndex];
+            randomOctave = octaves[randomIndex];
+        }
         
         // 获取实际可播放的随机音符名称（考虑等音关系）
         const playableRandomNote = getPlayableNoteName(randomNote, randomOctave);
