@@ -634,7 +634,7 @@
         <div class="container navbar-container">
             <a class="navbar-brand" href="{{ url_for('index') }}">听音训练</a>
             <div class="navbar-nav mx-auto">
-                <a class="nav-link active" href="{{ url_for('c_major_scale') }}">C大调自然音阶练习</a>
+                <a class="nav-link active" href="{{ url_for('c_major_scale') }}">自然大调音阶训练</a>
                 <a class="nav-link" href="{{ url_for('natural_scale_training') }}">自然音阶训练</a>
                 <a class="nav-link" href="{{ url_for('free_training') }}">自由训练</a>
             </div>
@@ -646,7 +646,7 @@
     <!-- 页面内容 -->
     <main>
         <section class="c-major-scale-container">
-            <h2 class="text-center mb-4">C大调自然音阶练习</h2>
+            <h2 class="text-center mb-4">自然大调音阶训练</h2>
             
             <!-- 第一层：控制面板 -->
             <div class="control-panel">
@@ -668,8 +668,8 @@
                 </div>
                 
                 <div class="control-group">
-                    <label for="speed">速度选择 (BPM): <span id="speed-value">100</span></label>
-                    <input type="range" id="speed" min="40" max="120" value="100" step="1">
+                    <label for="speed">速度选择 (BPM): <span id="speed-value">120</span></label>
+                    <input type="range" id="speed" min="40" max="150" value="120" step="1">
                 </div>
                 
                 <div class="control-group">
@@ -693,7 +693,7 @@
                 
                 <!-- 结果显示区域 -->
                 <div class="result-area" id="result-area">
-                    <div class="result-text">C大调自然音阶练习</div>
+                    <div class="result-text">自然音阶练习：听到随机音后2秒后播放结果</div>
                     <div class="result-note" id="result-note"></div>
                 </div>
             </div>

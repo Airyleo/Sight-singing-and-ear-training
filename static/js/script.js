@@ -351,6 +351,24 @@ function initCMajorScalePractice() {
                 currentKeyScale = this.value;
                 // 重新生成对应调式的钢琴键盘
                 updatePianoForKeyScale();
+                
+                // 当自然大调不是C大调时，禁用C7音组
+                const c7Radio = document.getElementById('octave-c7');
+                if (c7Radio) {
+                    if (currentKeyScale !== 'C') {
+                        c7Radio.disabled = true;
+                        // 如果当前选中的是C7，切换到其他音组
+                        if (c7Radio.checked) {
+                            const c6Radio = document.getElementById('octave-c6');
+                            if (c6Radio) {
+                                c6Radio.checked = true;
+                                currentOctave = 6;
+                            }
+                        }
+                    } else {
+                        c7Radio.disabled = false;
+                    }
+                }
             }
         });
     });
@@ -407,6 +425,24 @@ function initCMajorScalePractice() {
         octaveRadios.forEach(radio => {
             radio.disabled = true;
         });
+    }
+    
+    // 初始化C7音组的可用性
+    const c7Radio = document.getElementById('octave-c7');
+    if (c7Radio) {
+        if (currentKeyScale !== 'C') {
+            c7Radio.disabled = true;
+            // 如果当前选中的是C7，切换到其他音组
+            if (c7Radio.checked) {
+                const c6Radio = document.getElementById('octave-c6');
+                if (c6Radio) {
+                    c6Radio.checked = true;
+                    currentOctave = 6;
+                }
+            }
+        } else {
+            c7Radio.disabled = false;
+        }
     }
     
     // 初始化模式提示
@@ -956,24 +992,24 @@ function initCMajorScalePractice() {
             timer = setTimeout(() => {
                 if (isPlaying) {
                     // 当难度为进阶或困难时，随机选择其他音组
-                    if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
-                        // 定义可选的音组范围
-                        const availableOctaves = [2, 3, 4, 5, 6, 7];
-                        // 过滤掉当前音组，得到可选择的音组
-                        const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
-                        // 随机选择一个音组
-                        if (availableOtherOctaves.length > 0) {
-                            const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
-                            currentOctave = availableOtherOctaves[randomIndex];
-                            // 更新对应的音组选择框
-                            const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
-                            if (octaveRadio) {
-                                octaveRadio.checked = true;
+                        if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
+                            // 定义可选的音组范围，排除C7组
+                            const availableOctaves = [2, 3, 4, 5, 6];
+                            // 过滤掉当前音组，得到可选择的音组
+                            const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
+                            // 随机选择一个音组
+                            if (availableOtherOctaves.length > 0) {
+                                const randomIndex = Math.floor(Math.random() * availableOtherOctaves.length);
+                                currentOctave = availableOtherOctaves[randomIndex];
+                                // 更新对应的音组选择框
+                                const octaveRadio = document.getElementById(`octave-c${currentOctave}`);
+                                if (octaveRadio) {
+                                    octaveRadio.checked = true;
+                                }
+                                // 重新生成钢琴键盘以适应新的音组
+                                generateCMajorKeyboard(pianoKeyboard);
                             }
-                            // 重新生成钢琴键盘以适应新的音组
-                            generateCMajorKeyboard(pianoKeyboard);
                         }
-                    }
                     playCMajorScale();
                 }
             }, currentPause * 1000);
@@ -1165,8 +1201,8 @@ function initCMajorScalePractice() {
                 if (isPlaying) {
                     // 当难度为进阶或困难时，随机选择其他音组
                     if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
-                        // 定义可选的音组范围
-                        const availableOctaves = [2, 3, 4, 5, 6, 7];
+                        // 定义可选的音组范围，排除C7组
+                        const availableOctaves = [2, 3, 4, 5, 6];
                         // 过滤掉当前音组，得到可选择的音组
                         const availableOtherOctaves = availableOctaves.filter(octave => octave !== currentOctave);
                         // 随机选择一个音组
