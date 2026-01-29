@@ -454,6 +454,22 @@
             background: white;
         }
         
+        /* 暂停按钮 */
+        .pause-btn {
+            background: #ed8936;
+            color: white;
+        }
+        
+        /* 暂停图标 */
+        .pause-btn::before {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-left: 4px solid white;
+            border-right: 4px solid white;
+        }
+        
         /* 按钮悬停效果 */
         .retro-btn:hover {
             transform: translateY(-2px);
@@ -688,6 +704,7 @@
                 <!-- 控制按钮 -->
                 <div class="control-buttons">
                     <button class="retro-btn play-btn" id="start-btn" title="开始"></button>
+                    <button class="retro-btn pause-btn" id="pause-btn" disabled title="暂停"></button>
                     <button class="retro-btn stop-btn" id="stop-btn" disabled title="停止"></button>
                 </div>
                 

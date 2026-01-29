@@ -199,6 +199,7 @@ function initCMajorScalePractice() {
     // 获取元素
     const pianoKeyboard = document.getElementById('piano-keyboard');
     const startBtn = document.getElementById('start-btn');
+    const pauseBtn = document.getElementById('pause-btn');
     const stopBtn = document.getElementById('stop-btn');
     const speedSlider = document.getElementById('speed');
     const speedValue = document.getElementById('speed-value');
@@ -219,6 +220,8 @@ function initCMajorScalePractice() {
     
     // 变量
     let isPlaying = false;
+    let isPaused = false;
+    let pauseRequested = false;
     let currentSpeed = 100;
     let currentPause = 3;
     let timer = null;
@@ -457,14 +460,49 @@ function initCMajorScalePractice() {
     
     // 开始按钮事件
     startBtn.addEventListener('click', function() {
-        if (isPlaying) return;
+        if (isPlaying && !isPaused) return;
         
-        isPlaying = true;
-        startBtn.disabled = true;
-        stopBtn.disabled = false;
+        if (isPaused) {
+            // 从暂停状态恢复
+            isPaused = false;
+            isPlaying = true;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            stopBtn.disabled = false;
+            
+            // 恢复暂停按钮为原来的暂停图标
+            pauseBtn.innerHTML = '';
+            pauseBtn.style.fontSize = '';
+            
+            resultText.textContent = '继续练习...';
+            resultNote.textContent = '';
+            // 继续播放
+            playCMajorScale();
+        } else {
+            // 开始新的练习
+            isPlaying = true;
+            isPaused = false;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            stopBtn.disabled = false;
+            
+            // 确保暂停按钮显示为暂停图标
+            pauseBtn.innerHTML = '';
+            pauseBtn.style.fontSize = '';
+            
+            // 开始播放
+            playCMajorScale();
+        }
+    });
+    
+    // 暂停按钮事件
+    pauseBtn.addEventListener('click', function() {
+        if (!isPlaying || isPaused) return;
         
-        // 开始播放
-        playCMajorScale();
+        // 请求暂停，在本组播放结束后执行
+        pauseRequested = true;
+        resultText.textContent = '将在本组播放结束后暂停...';
+        resultNote.textContent = '';
     });
     
     // 停止按钮事件
@@ -472,8 +510,14 @@ function initCMajorScalePractice() {
         if (!isPlaying) return;
         
         isPlaying = false;
+        isPaused = false;
         startBtn.disabled = false;
+        pauseBtn.disabled = true;
         stopBtn.disabled = true;
+        
+        // 恢复暂停按钮为原来的暂停图标
+        pauseBtn.innerHTML = '';
+        pauseBtn.style.fontSize = '';
         
         // 清除定时器
         if (timer) {
@@ -605,9 +649,8 @@ function initCMajorScalePractice() {
                     return;
                 }
                 
-                // 只有在未开始练习或者在结果显示期间才能点击发声
-                // isPlaying为false表示未开始练习，或者在结果显示期间
-                if (!isPlaying) {
+                // 只有在未开始练习、在结果显示期间或者暂停状态下才能点击发声
+                if (!isPlaying || isPaused) {
                     const note = this.dataset.note;
                     const octave = parseInt(this.dataset.octave);
                     
@@ -882,10 +925,14 @@ function initCMajorScalePractice() {
     
     // 播放对应调式的音阶
     async function playCMajorScale() {
-        if (!isPlaying) return;
+        if (!isPlaying || isPaused) return;
         
         // 重置结果显示
-        resultText.textContent = '正在播放音阶...';
+        if (currentMode === 'exam') {
+            resultText.textContent = `考试模式：第${examCurrentGroup + 1}题，共${examTotalGroups}题`;
+        } else {
+            resultText.textContent = '正在播放音阶...';
+        }
         resultNote.textContent = '';
         removeAllHighlights();
         
@@ -996,14 +1043,20 @@ function initCMajorScalePractice() {
         audioSystem.playNote(playableRandomNote, randomOctave, halfNoteDuration);
         await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
         
-        // 停顿2秒
-        if (!isPlaying) return;
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
-        // 再次播放相同的随机音
-        if (!isPlaying) return;
-        audioSystem.playNote(playableRandomNote, randomOctave, halfNoteDuration);
-        await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
+        // 检查是否是考试模式
+        if (currentMode === 'exam') {
+            // 考试模式：直接进入等待用户回答状态
+        } else {
+            // 训练模式：停顿2秒，再次播放相同的随机音
+            // 停顿2秒
+            if (!isPlaying) return;
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // 再次播放相同的随机音
+            if (!isPlaying) return;
+            audioSystem.playNote(playableRandomNote, randomOctave, halfNoteDuration);
+            await new Promise(resolve => setTimeout(resolve, halfNoteDuration * 1000));
+        }
         
         // 检查是否是考试模式
         if (currentMode === 'exam') {
@@ -1037,6 +1090,28 @@ function initCMajorScalePractice() {
             // 停顿指定时间后继续
             timer = setTimeout(() => {
                 if (isPlaying) {
+                    // 检查是否有暂停请求
+                    if (pauseRequested) {
+                        // 执行暂停
+                        isPaused = true;
+                        pauseRequested = false;
+                        isPlaying = true; // 保持isPlaying为true，因为只是暂停
+                        
+                        // 更新按钮状态
+                        startBtn.disabled = false;
+                        pauseBtn.disabled = true;
+                        stopBtn.disabled = false;
+                        
+                        // 保持暂停按钮的原始状态，只是禁用它
+                        pauseBtn.innerHTML = '';
+                        
+                        // 更新结果显示
+                        resultText.textContent = '练习已暂停，点击开始按钮继续';
+                        resultNote.textContent = '';
+                        
+                        return;
+                    }
+                    
                     // 当难度为进阶或困难时
                     if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
                         if (currentDifficulty === 'hard') {
@@ -1274,35 +1349,57 @@ function initCMajorScalePractice() {
         // 检查考试是否结束
         if (examCurrentGroup >= examTotalGroups) {
             // 考试结束
-            setTimeout(() => {
-                resultText.textContent = '考试结束！';
-                resultNote.textContent = `本次考试分数：${examScore}分`;
-                
-                // 语音提示考试分数
-                if (window.speechSynthesis) {
-                    const utterance = new SpeechSynthesisUtterance(`本次考试分数：${examScore}分`);
-                    utterance.lang = 'zh-CN';
-                    utterance.rate = 0.8;
-                    utterance.pitch = 1.0;
-                    utterance.volume = 1.0;
-                    speechSynthesis.speak(utterance);
-                }
-                
-                // 停止播放
-                isPlaying = false;
-                startBtn.disabled = false;
-                stopBtn.disabled = true;
-                
-                // 重置考试变量
-                examScore = 0;
-                examCurrentGroup = 0;
-                examRandomNote = null;
-                examRandomOctave = null;
-            }, 2000);
+                setTimeout(() => {
+                    resultText.textContent = `考试结束！本次考试分数：${examScore}分`;
+                    resultNote.textContent = '';
+                    
+                    // 语音提示考试分数
+                    if (window.speechSynthesis) {
+                        const utterance = new SpeechSynthesisUtterance(`本次考试分数：${examScore}分`);
+                        utterance.lang = 'zh-CN';
+                        utterance.rate = 0.8;
+                        utterance.pitch = 1.0;
+                        utterance.volume = 1.0;
+                        speechSynthesis.speak(utterance);
+                    }
+                    
+                    // 停止播放
+                    isPlaying = false;
+                    startBtn.disabled = false;
+                    stopBtn.disabled = true;
+                    
+                    // 重置考试变量
+                    examScore = 0;
+                    examCurrentGroup = 0;
+                    examRandomNote = null;
+                    examRandomOctave = null;
+                }, 2000);
         } else {
             // 继续下一组
             setTimeout(() => {
                 if (isPlaying) {
+                    // 检查是否有暂停请求
+                    if (pauseRequested) {
+                        // 执行暂停
+                        isPaused = true;
+                        pauseRequested = false;
+                        isPlaying = true; // 保持isPlaying为true，因为只是暂停
+                        
+                        // 更新按钮状态
+                        startBtn.disabled = false;
+                        pauseBtn.disabled = true;
+                        stopBtn.disabled = false;
+                        
+                        // 保持暂停按钮的原始状态，只是禁用它
+                        pauseBtn.innerHTML = '';
+                        
+                        // 更新结果显示
+                        resultText.textContent = '练习已暂停，点击开始按钮继续';
+                        resultNote.textContent = '';
+                        
+                        return;
+                    }
+                    
                     // 当难度为进阶或困难时
                     if (currentDifficulty === 'intermediate' || currentDifficulty === 'hard') {
                         if (currentDifficulty === 'hard') {
