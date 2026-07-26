@@ -565,39 +565,23 @@ function initCMajorScalePractice() {
             // 判断当前键是否是黑键
             const isBlackKey = !isWhite;
             
-            // 根据const majorScales来确认哪些键盘音名上方需要加唱名数字
+            // 使用 getSolfegeLabel 对所有琴键计算唱名标签（音阶内音符显示纯数字，非音阶音符显示 #N）
             let solfegeHtml = '';
-            
-            // 获取当前调式的example数据
-            if (window.majorScales && window.majorScales[currentKeyScale]) {
-                const scaleExample = window.majorScales[currentKeyScale].example;
-                
-                // 遍历example中的每个音符
-                for (let i = 0; i < scaleExample.length; i++) {
-                    const exampleNote = scaleExample[i];
-                    // 提取example中的音符名称（不含八度）
-                    const exampleNoteName = exampleNote.replace(/[0-9]/g, '');
-                    
-                    // 检查当前音符是否与example中的音符是等音
-                    if (isEnharmonic(note, exampleNoteName)) {
-                        // 添加对应的唱名数字，使用内联样式确保清晰可见
-                        const solfegeNumber = i === 7 ? '1' : (i + 1).toString();
-                        
-                        solfegeHtml = `
-                            <div style="
-                                font-size: 1.5rem;
-                                font-weight: normal;
-                                color: ${isBlackKey ? '#68d391' : '#38a169'};
-                                margin-bottom: 5px;
-                                text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
-                                z-index: 100;
-                            ">
-                                ${solfegeNumber}
-                            </div>
-                        `;
-                        break;
-                    }
-                }
+            const solfegeLabel = getSolfegeLabel(note, currentKeyScale);
+            if (solfegeLabel) {
+                const isSharpSolfege = solfegeLabel.startsWith('#');
+                solfegeHtml = `
+                    <div style="
+                        font-size: 1.5rem;
+                        font-weight: normal;
+                        color: ${isBlackKey ? '#68d391' : '#38a169'};
+                        margin-bottom: 5px;
+                        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+                        z-index: 100;
+                    ">
+                        ${solfegeLabel}
+                    </div>
+                `;
             }
             
             // 直接在键元素中添加HTML内容
@@ -1242,9 +1226,95 @@ function initCMajorScalePractice() {
         }
     }
     
-    // 语音播放音名
+    // 唱名人声文件映射：solfegeLabel → voice 文件名
+    const solfegeVoiceMap = {
+        '1':  'C-1-do.wav',
+        '#1': '#C-#1-di.wav',
+        '2':  'D-2-re.wav',
+        '#2': '#D-#2-ri.wav',
+        '3':  'E-3-mi.wav',
+        '4':  'F-4-fa.wav',
+        '#4': '#F-#4-fi.wav',
+        '5':  'G-5-sol.wav',
+        '#5': '#G-#5-si.wav',
+        '6':  'A-6-la.wav',
+        '#6': '#A-#6-li.wav',
+        '7':  'B-7-ti.wav'
+    };
+
+    // 根据当前调式，计算任意音符的唱名标签（如 "1", "#1", "2", "#4" 等）
+    function getSolfegeLabel(note, keyScale) {
+        const scale = getScaleNotesForKey(keyScale);
+        
+        // 检查是否是音阶内音符
+        for (let i = 0; i < scale.length; i++) {
+            if (isEnharmonic(note, scale[i])) {
+                return i === 7 ? '1' : (i + 1).toString();
+            }
+        }
+        
+        // 非音阶内音符：找到下方最近的音阶音，返回 #N
+        const chromaticBase = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const chromaticIdx = {
+            'C':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,
+            'E':4,'Fb':4,'E#':5,'F':5,'F#':6,'Gb':6,
+            'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,
+            'B':11,'Cb':11,'B#':0
+        };
+        
+        const tonicIdx = chromaticIdx[scale[0]];
+        const noteIdx = chromaticIdx[note];
+        
+        // 从主音开始的半音序列
+        const chromaticFromTonic = [];
+        for (let i = 0; i < 13; i++) {
+            chromaticFromTonic.push(chromaticBase[(tonicIdx + i) % 12]);
+        }
+        
+        // 找到当前音符在半音序列中的位置
+        let notePos = -1;
+        for (let i = 0; i < chromaticFromTonic.length; i++) {
+            if (isEnharmonic(chromaticFromTonic[i], note)) {
+                notePos = i;
+                break;
+            }
+        }
+        
+        // 向前寻找最近的音阶内音符
+        for (let step = notePos - 1; step >= 0; step--) {
+            const chromaticNote = chromaticFromTonic[step];
+            for (let i = 0; i < scale.length; i++) {
+                if (isEnharmonic(chromaticNote, scale[i])) {
+                    return '#' + (i === 7 ? '1' : (i + 1).toString());
+                }
+            }
+        }
+        
+        return '';
+    }
+
+    // 播放唱名人声文件
+    function playSolfegeVoice(solfegeLabel) {
+        const voiceFile = solfegeVoiceMap[solfegeLabel];
+        if (!voiceFile) return;
+        
+        const voiceUrl = '/static/audio/voice/' + voiceFile;
+        const audio = new Audio(voiceUrl);
+        audio.play().catch(err => {
+            console.warn('播放唱名人声失败:', solfegeLabel, err);
+        });
+    }
+
+    // 语音播放音名（保留兼容，内部改用唱名人声 + TTS 兜底）
     function speakNoteName(note) {
-        // 处理升降号
+        // 优先使用唱名人声文件
+        const solfegeLabel = getSolfegeLabel(note, currentKeyScale);
+        if (solfegeLabel && solfegeVoiceMap[solfegeLabel]) {
+            playSolfegeVoice(solfegeLabel);
+            return;
+        }
+        
+        // 兜底：TTS 朗读
         let spokenNote = note;
         spokenNote = spokenNote.replace('#', '升');
         spokenNote = spokenNote.replace('b', '降');
