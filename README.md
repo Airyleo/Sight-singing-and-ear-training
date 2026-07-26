@@ -49,11 +49,15 @@
 
 ## 📦 安装与运行
 
-### 前提条件
-- Python 3.6 或更高版本
-- pip 包管理工具
+### 一键启动（推荐）
 
-### 安装步骤
+双击项目根目录下的 **`一键启动.bat`**，脚本将自动完成：
+1. 检测 Python 环境
+2. 安装项目依赖
+3. 启动 Flask 服务器
+4. 自动打开浏览器访问训练页面
+
+### 手动运行
 
 1. **克隆仓库**
    ```bash
@@ -78,14 +82,17 @@
 
 ```
 sound_training/
+├── 一键启动.bat             # 一键启动脚本（推荐）
 ├── app.py                 # Flask 应用主文件
 ├── requirements.txt       # 项目依赖
 ├── README.md              # 项目说明文档
 ├── static/                # 静态文件
 │   ├── audio/             # 音频文件
-│   │   └── piano/         # 钢琴音频样本
+│   │   ├── piano/         # 钢琴音频样本
+│   │   └── voice/         # 唱名人声录音
 │   ├── css/               # CSS 样式文件
-│   └── js/                # JavaScript 文件
+│   ├── js/                # JavaScript 文件
+│   └── images/            # 图片资源
 └── templates/             # HTML 模板文件
     ├── index.html         # 首页
     ├── c_major_scale.html # 自然大调音阶训练页面

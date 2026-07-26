@@ -49,11 +49,15 @@ Currently, all natural major scale ear training has been completed, and the auth
 
 ## 📦 Installation and Running
 
-### Prerequisites
-- Python 3.6 or higher
-- pip package manager
+### One-Click Launch (Recommended)
 
-### Installation Steps
+Double-click **`一键启动.bat`** in the project root directory. The script will automatically:
+1. Check Python environment
+2. Install project dependencies
+3. Start the Flask server
+4. Open the browser to the training page
+
+### Manual Setup
 
 1. **Clone the repository**
    ```bash
@@ -78,14 +82,17 @@ Currently, all natural major scale ear training has been completed, and the auth
 
 ```
 sound_training/
+├── 一键启动.bat            # One-click launch script (recommended)
 ├── app.py                 # Flask application main file
 ├── requirements.txt       # Project dependencies
 ├── README.md              # Project documentation
 ├── static/                # Static files
 │   ├── audio/             # Audio files
-│   │   └── piano/         # Piano audio samples
+│   │   ├── piano/         # Piano audio samples
+│   │   └── voice/         # Solfege voice recordings
 │   ├── css/               # CSS style files
-│   └── js/                # JavaScript files
+│   ├── js/                # JavaScript files
+│   └── images/            # Image resources
 └── templates/             # HTML template files
     ├── index.html         # Homepage
     ├── c_major_scale.html # Natural major scale training page
