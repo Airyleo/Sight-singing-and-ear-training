@@ -1,50 +1,82 @@
 @echo off
-chcp 65001 >nul
-title 听音训练 - 一键启动
+chcp 65001 >nul 2>&1
+title Sound Training - One Click Start
 
 echo ================================
-echo   听音训练系统 - 正在启动...
+echo   Sound Training System
 echo ================================
 echo.
 
-:: 检测 Python 环境
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo [错误] 未检测到 Python，请先安装 Python 3！
-    echo 下载地址：https://www.python.org/downloads/
+    echo [ERROR] Python not found. Please install Python 3 first.
+    echo Download: https://www.python.org/downloads/
+    echo.
     pause
     exit /b 1
 )
-echo [√] Python 环境已就绪
+echo [OK] Python ready
 
-:: 安装依赖
-echo.
-echo [1/3] 正在检查并安装依赖...
-pip install -r requirements.txt -q
-if errorlevel 1 (
-    echo [警告] 依赖安装出现问题，尝试继续启动...
+set "VENV=%~dp0.venv"
+
+if not exist "%VENV%\Scripts\python.exe" (
+    echo.
+    echo ================================
+    echo   First Run - Setting Up...
+    echo ================================
+    echo.
+    echo [1/2] Creating virtual environment...
+    python -m venv "%VENV%"
+    if errorlevel 1 (
+        echo [ERROR] Failed to create venv.
+        pause
+        exit /b 1
+    )
+    echo [OK] Virtual environment created
+
+    echo.
+    echo [2/2] Installing dependencies...
+    call "%VENV%\Scripts\activate.bat"
+    pip install -r "%~dp0requirements.txt" -i https://pypi.tuna.tsinghua.edu.cn/simple
+    if errorlevel 1 (
+        echo [WARN] Tsinghua mirror failed, trying default...
+        pip install -r "%~dp0requirements.txt"
+        if errorlevel 1 (
+            echo [ERROR] Failed to install dependencies.
+            pause
+            exit /b 1
+        )
+    )
+    echo [OK] Dependencies installed
+    echo.
+    echo ================================
+    echo   Setup Complete!
+    echo ================================
+    echo.
 ) else (
-    echo [√] 依赖安装完成
+    call "%VENV%\Scripts\activate.bat"
+    echo [OK] Environment ready, starting...
+    echo.
 )
 
-:: 启动 Flask 服务器（在新窗口中运行）
-echo.
-echo [2/3] 正在启动服务器...
-start "听音训练服务器" python app.py
+start "Sound Training Server" cmd /c "cd /d "%~dp0" && title Sound Training - Server && "%VENV%\Scripts\python.exe" app.py"
 
-:: 等待服务器就绪
-echo [3/3] 正在打开浏览器...
+echo Waiting for server to start...
 timeout /t 3 /nobreak >nul
 
-:: 打开浏览器
 start http://127.0.0.1:5000
 
 echo.
 echo ================================
-echo   启动完成！浏览器已打开训练页面
-echo   训练页面：http://127.0.0.1:5000
+echo   Server is running!
 echo.
-echo   提示：关闭服务器窗口即可停止服务
+echo   Home:   http://127.0.0.1:5000
+echo   C Major: http://127.0.0.1:5000/c_major_scale
+echo   Scale:   http://127.0.0.1:5000/natural_scale_training
+echo   Free:    http://127.0.0.1:5000/free_training
+echo   Piano:   http://127.0.0.1:5000/piano_test
+echo.
+echo   Close "Sound Training - Server" window to stop.
 echo ================================
 echo.
 pause
